@@ -1,6 +1,6 @@
 // Offline support. Change VERSION whenever a file of the app changes.
-const VERSION = 'leitura-v1';
-const FILES = ['./', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const VERSION = 'leitura-v2';
+const FILES = ['./', 'manifest.webmanifest', 'icons/logo-180.png', 'icons/logo-192.png', 'icons/logo-512.png'];
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap';
 
 async function cacheFonts(cache){
