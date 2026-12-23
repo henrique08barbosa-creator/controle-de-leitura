@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Controle de Leitura</title>
+<meta name="description" content="Acompanhe seus livros, ritmo, metas e sequência de leitura.">
+<meta name="theme-color" content="#F3EDE2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Leitura">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --primary:#8C5A3C; --primary-rgb:140,90,60; --on-primary:#ffffff;
+    --bg:#F3EDE2; --card:#FBF8F2; --secondary:#E8DFD0; --border:#DDD2BF;
+    --fg:#2B2620; --muted:#7A6F60; --danger:#C0392B;
+    --shadow:0 1px 2px rgba(0,0,0,.04), 0 6px 18px -8px rgba(0,0,0,.12);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif;font-weight:400;font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s;}
+  #app{max-width:640px;margin:0 auto;min-height:100dvh;padding-bottom:110px;}
+  h1,h2,h3,.serif{font-family:'Manrope','Inter',system-ui,sans-serif;font-weight:700;letter-spacing:-0.025em;margin:0;}
+  button{font-family:inherit;font-weight:600;cursor:pointer;border:none;transition:transform .12s, background .2s, opacity .2s;}
+  button:active{transform:scale(.97);}
+  input,select,textarea{font-family:inherit;font-weight:500;}
+  svg{display:block;}
+
+  .header{padding:calc(env(safe-area-inset-top,0px) + 30px) 22px 6px;}
+  .headtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+  .title{font-size:30px;line-height:1.08;font-weight:800;letter-spacing:-0.03em;}
+  .subtitle{color:var(--muted);font-size:14px;margin-top:6px;}
+  .headicons{display:flex;gap:8px;flex-shrink:0;margin-top:2px;}
+  .iconbtn{width:42px;height:42px;border-radius:50%;background:var(--card);border:1px solid var(--border);color:var(--fg);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:var(--shadow);}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);margin:22px 0 4px;background:var(--card);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);}
+  .stat{text-align:center;padding:14px 4px;border-right:1px solid var(--border);}
+  .stat:last-child{border-right:none;}
+  .stat .n{font-variant-numeric:tabular-nums;font-family:'Manrope','Inter',system-ui,sans-serif;font-size:26px;font-weight:700;line-height:1;}
+  .stat .l{font-size:11px;color:var(--muted);margin-top:5px;font-weight:500;}
+
+  .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:18px 22px 0;padding:4px;background:var(--secondary);border-radius:14px;}
+  .tab{padding:10px 2px;border-radius:10px;background:transparent;color:var(--muted);font-size:13px;font-weight:500;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tab.active{background:var(--card);color:var(--fg);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1);}
+
+  .grid{padding:18px 22px;display:grid;gap:14px;}
+  .book{display:flex;gap:16px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px;cursor:pointer;box-shadow:var(--shadow);transition:transform .15s;}
+  .book:active{transform:scale(.99);}
+  .cover{width:58px;height:84px;border-radius:4px 8px 8px 4px;flex-shrink:0;position:relative;display:flex;align-items:center;justify-content:center;box-shadow:2px 4px 10px -3px rgba(0,0,0,.35);overflow:hidden;}
+  .cover::before{content:'';position:absolute;left:0;top:0;bottom:0;width:7px;background:rgba(0,0,0,.18);}
+  .cover::after{content:'';position:absolute;left:7px;top:0;bottom:0;width:1px;background:rgba(255,255,255,.25);}
+  .cover span{font-family:'Manrope','Inter',system-ui,sans-serif;font-size:26px;font-weight:700;color:rgba(255,255,255,.92);margin-left:6px;}
+  .bookbody{flex:1;min-width:0;display:flex;flex-direction:column;}
+  .bookhead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+  .tt{font-family:'Manrope','Inter',system-ui,sans-serif;font-size:18px;font-weight:700;line-height:1.2;letter-spacing:-0.025em;}
+  .au{color:var(--muted);font-size:13px;margin-top:2px;}
+  .badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--secondary);color:var(--muted);white-space:nowrap;}
+  .badge.lendo{background:rgba(var(--primary-rgb),.14);color:var(--primary);}
+  .badge.jali{background:var(--secondary);color:var(--muted);}
+  .progwrap{margin-top:auto;padding-top:10px;}
+  .progline{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;font-size:12px;color:var(--muted);}
+  .pct{font-size:13px;font-weight:600;color:var(--fg);}
+  .bar{height:6px;border-radius:99px;background:var(--secondary);overflow:hidden;}
+  .fill{height:100%;background:var(--primary);border-radius:99px;transition:width .5s ease;}
+  .empty{text-align:center;padding:56px 24px;color:var(--muted);}
+  .empty h3{color:var(--fg);font-size:22px;margin-top:14px;}
+  .empty p{margin:8px auto 0;font-size:14px;max-width:260px;}
+
+  .fab{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);right:calc(50% - 320px + 24px);width:58px;height:58px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px -6px rgba(var(--primary-rgb),.55);z-index:20;}
+  @media (max-width:680px){.fab{right:22px;}}
+
+  .screen{display:none;}
+  .screen.active{display:block;animation:fadein .25s ease;}
+  @keyframes fadein{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  .topbar{display:flex;align-items:center;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 24px) 22px 8px;}
+  .topbar h2{font-size:26px;}
+
+  .form{padding:18px 22px;display:grid;gap:16px;}
+  .field label{font-size:13px;color:var(--muted);font-weight:500;display:block;margin-bottom:7px;}
+  .field input,.field select{width:100%;height:50px;border-radius:12px;background:var(--card);border:1px solid var(--border);color:var(--fg);padding:0 14px;font-size:15px;}
+  .field input:focus,.field select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(var(--primary-rgb),.15);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .btn{height:50px;border-radius:12px;background:var(--primary);color:var(--on-primary);font-size:15px;}
+  .btn.outline{background:transparent;border:1px solid var(--border);color:var(--fg);}
+  .btn.danger{background:var(--danger);color:#fff;}
+  .btn.block{width:100%;}
+  .hint{font-size:13px;color:var(--muted);background:var(--secondary);border-radius:12px;padding:12px 14px;}
+  .lbl2{font-size:13px;color:var(--muted);font-weight:500;display:block;margin:0 0 9px;}
+
+  .swatches{display:flex;gap:10px;flex-wrap:wrap;}
+  .swatch{width:34px;height:34px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--border);cursor:pointer;}
+  .swatch.sel{box-shadow:0 0 0 2px var(--fg);}
+
+  .detail-hero{padding:6px 22px 8px;text-align:center;}
+  .detail-hero h1{font-size:30px;line-height:1.12;margin-top:12px;}
+  .detail-hero .dau{color:var(--muted);font-size:14px;margin-top:6px;}
+  .circle-wrap{width:200px;height:200px;margin:22px auto;position:relative;}
+  .circle-wrap svg{transform:rotate(-90deg);}
+  .circle-pct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Manrope','Inter',system-ui,sans-serif;font-size:46px;font-weight:700;}
+  .circle-pct small{font-family:'Inter',sans-serif;font-size:12px;color:var(--muted);font-weight:500;margin-top:-2px;}
+  .stat2grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 22px;}
+  .stat2{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;text-align:center;box-shadow:var(--shadow);}
+  .stat2 .lab{font-size:12px;color:var(--muted);font-weight:500;margin-bottom:4px;}
+  .stat2 .val{font-family:'Manrope','Inter',system-ui,sans-serif;font-size:32px;font-weight:700;line-height:1.1;}
+  .pageedit{font-family:'Manrope','Inter',system-ui,sans-serif;font-size:32px;font-weight:700;background:transparent;border:none;border-bottom:2px solid var(--primary);text-align:center;width:100%;color:var(--fg);padding:0 0 2px;}
+  .pageedit:focus{outline:none;}
+  .seclabel{padding:22px 22px 0;font-size:13px;color:var(--muted);font-weight:500;}
+  .quickgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:10px 22px 0;}
+  .qbtn{height:50px;border-radius:12px;background:var(--card);border:1px solid var(--border);color:var(--primary);font-size:16px;box-shadow:var(--shadow);}
+  .qbtn:disabled{opacity:.35;}
+
+  .overlay{position:fixed;inset:0;background:rgba(20,15,10,.5);backdrop-filter:blur(2px);display:flex;align-items:flex-end;justify-content:center;z-index:40;}
+  .overlay.hidden{display:none;}
+  .sheet{background:var(--bg);border-radius:24px 24px 0 0;width:100%;max-width:640px;padding:26px 22px calc(env(safe-area-inset-bottom,0px) + 28px);max-height:88dvh;overflow-y:auto;animation:up .25s ease;}
+  @keyframes up{from{transform:translateY(30px);opacity:0;}to{transform:none;opacity:1;}}
+  .sheet h3{font-size:24px;margin-bottom:8px;}
+  .sheet p{color:var(--muted);font-size:14px;margin:0 0 18px;}
+
+  .heat{display:grid;grid-template-columns:repeat(26,1fr);gap:3px;margin-top:12px;}
+  .heatcell{aspect-ratio:1;border-radius:3px;background:var(--secondary);}
+
+  .sectitle{font-size:13px;color:var(--muted);font-weight:500;margin:24px 22px 10px;}
+  .themegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 22px;}
+  .themecard{border-radius:14px;border:1px solid var(--border);padding:8px 8px 10px;text-align:center;background:var(--card);}
+  .themecard.sel{border-color:var(--primary);box-shadow:0 0 0 2px rgba(var(--primary-rgb),.25);}
+  .themedot{height:46px;border-radius:9px;margin-bottom:7px;position:relative;border:1px solid rgba(128,128,128,.25);overflow:hidden;}
+  .themedot .c{position:absolute;left:8px;top:8px;right:22px;height:12px;border-radius:4px;}
+  .themedot .c2{position:absolute;left:8px;top:25px;right:36px;height:7px;border-radius:4px;opacity:.7;}
+  .themedot .p{position:absolute;right:8px;bottom:8px;width:14px;height:14px;border-radius:50%;}
+  .themecard .tn{font-size:12px;font-weight:500;color:var(--fg);}
+  .colorrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:var(--card);border:1px solid var(--border);border-radius:14px;margin:0 22px 10px;}
+  .colorrow .lbl{font-size:14px;font-weight:500;}
+  .colorrow input[type=color]{width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:none;padding:2px;cursor:pointer;}
+  .previewcard{margin:0 22px;border-radius:18px;border:1px solid var(--border);background:var(--card);padding:16px;box-shadow:var(--shadow);}
+  .book{position:relative;overflow:hidden;padding:16px 16px 16px 24px;}
+  .book::before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--accent,var(--primary));}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 22px 0;}
+  .sortsel{height:36px;border-radius:10px;background:var(--card);border:1px solid var(--border);color:var(--fg);padding:0 10px;font-size:13px;font-weight:600;max-width:60%;}
+  .linkbtn{background:transparent;color:var(--muted);font-size:13px;font-weight:600;padding:7px 11px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;}
+  .linkbtn.on{background:rgba(var(--primary-rgb),.14);color:var(--primary);}
+  .mover{display:flex;flex-direction:column;gap:6px;justify-content:center;flex-shrink:0;}
+  .mbtn{width:36px;height:36px;border-radius:10px;background:var(--secondary);color:var(--fg);display:flex;align-items:center;justify-content:center;}
+  .mbtn:disabled{opacity:.28;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
+  .chip{min-width:46px;height:42px;border-radius:12px;background:var(--card);border:1px solid var(--border);color:var(--fg);font-size:15px;}
+  .chip.sel{background:var(--primary);color:var(--on-primary);border-color:var(--primary);}
+  #app{padding-bottom:150px;}
+  .fab{bottom:calc(env(safe-area-inset-bottom,0px) + 86px);}
+  .bottomnav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:640px;display:flex;gap:6px;background:var(--card);border-top:1px solid var(--border);padding:8px 14px calc(env(safe-area-inset-bottom,0px) + 8px);z-index:30;}
+  .navbtn{flex:1;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:7px 0;border-radius:12px;}
+  .navbtn.active{color:var(--primary);background:rgba(var(--primary-rgb),.1);}
+  .timercard{margin:18px 22px 0;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;text-align:center;box-shadow:var(--shadow);}
+  .clock{font-family:'Manrope','Inter',system-ui,sans-serif;font-size:46px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;line-height:1.1;}
+  .row3{display:flex;gap:10px;}
+  .row3 .btn{flex:1;}
+  .logrow{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:9px 0;border-bottom:1px solid var(--border);color:var(--muted);}
+  .logrow:last-child{border-bottom:none;}
+  .fcard{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;box-shadow:var(--shadow);}
+  .kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid var(--border);font-size:14px;}
+  .kv span:first-child{color:var(--muted);}
+  .kv b{font-weight:600;text-align:right;}
+  .goalbox{margin-top:12px;background:rgba(var(--primary-rgb),.08);border-radius:14px;padding:12px 14px;font-size:14px;}
+  .goalbox .gl{font-size:12px;color:var(--muted);font-weight:500;margin-bottom:4px;}
+  .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 100px);transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:120;max-width:90%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3);}
+  .goal{margin-top:14px;border:1px solid var(--border);border-radius:16px;padding:14px;background:rgba(var(--primary-rgb),.05);}
+  .goalhead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:600;}
+  .gpill{background:var(--secondary);color:var(--fg);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap;}
+  .goalhero{margin:10px 0 12px;font-size:18px;line-height:1.3;}
+  .goalhero b{font-family:'Manrope','Inter',sans-serif;font-weight:700;font-size:22px;color:var(--primary);}
+  .goalhero .gm{font-size:14px;color:var(--muted);font-weight:500;}
+  .goalcmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .goalcmp div{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;}
+  .goalcmp small{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-bottom:2px;}
+  .goalcmp b{font-size:16px;font-weight:700;}
+  .gstat{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.4;background:var(--secondary);color:var(--fg);}
+  .gstat.ok{background:rgba(var(--primary-rgb),.14);color:var(--primary);font-weight:600;}
+  .gstat.warn{background:rgba(192,57,43,.13);color:var(--danger);font-weight:600;}
+  .streak{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 14px;background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);cursor:pointer;}
+  .streak .ico{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--secondary);color:var(--muted);flex-shrink:0;}
+  .streak.on .ico{background:rgba(var(--primary-rgb),.16);color:var(--primary);}
+  .streak .st1{font-family:'Manrope','Inter',sans-serif;font-weight:700;font-size:16px;line-height:1.2;}
+  .streak .st2{font-size:12.5px;color:var(--muted);margin-top:1px;}
+  .streak .rec{margin-left:auto;text-align:right;font-size:11px;color:var(--muted);line-height:1.3;flex-shrink:0;}
+  .streak .rec b{display:block;font-family:'Manrope','Inter',sans-serif;font-size:15px;color:var(--fg);}
+  .headicons{align-items:center;}
+  .streakpill{height:42px;padding:0 14px 0 11px;border-radius:99px;background:var(--card);border:1px solid var(--border);color:var(--muted);display:flex;align-items:center;gap:5px;font-family:'Manrope','Inter',sans-serif;font-weight:700;font-size:15px;box-shadow:var(--shadow);position:relative;}
+  .streakpill svg{width:18px;height:18px;}
+  .streakpill.on{color:var(--primary);background:rgba(var(--primary-rgb),.12);border-color:rgba(var(--primary-rgb),.3);}
+  .streakpill.pend::after{content:'';position:absolute;top:-4px;right:-3px;width:12px;height:12px;border-radius:50%;background:var(--primary);border:2.5px solid var(--bg);box-shadow:0 0 0 0 rgba(var(--primary-rgb),.5);animation:pendpulse 2s ease-out infinite;}
+  @keyframes pendpulse{0%{box-shadow:0 0 0 0 rgba(var(--primary-rgb),.45);}70%{box-shadow:0 0 0 7px rgba(var(--primary-rgb),0);}100%{box-shadow:0 0 0 0 rgba(var(--primary-rgb),0);}}
+  .title{font-size:clamp(23px,7.2vw,30px);white-space:nowrap;}
+  .headtop > div:first-child{min-width:0;}
+  .headicons{gap:6px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME -->
+  <div class="screen active" id="screen-home">
+    <div class="header">
+      <div class="headtop">
+        <div>
+          <h1 class="title">Minha Estante</h1>
+          <div class="subtitle">Sua leitura, em um só lugar</div>
+        </div>
+        <div class="headicons">
+          <button class="streakpill" id="streakChip" onclick="showStreak()" aria-label="Dias seguidos"></button>
+          <button class="iconbtn" onclick="go('settings')" aria-label="Aparência">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="stats" id="statsRow"></div>
+    </div>
+    <div class="tabs" id="tabsRow"></div>
+    <div class="toolbar">
+      <select class="sortsel" id="sortSel" onchange="setSort(this.value)" aria-label="Ordenar por">
+        <option value="manual">Minha ordem</option>
+        <option value="recentes">Mais recentes primeiro</option>
+        <option value="antigos">Mais antigos primeiro</option>
+        <option value="nota_desc">Maior nota primeiro</option>
+        <option value="nota_asc">Menor nota primeiro</option>
+      </select>
+      <button class="linkbtn" id="reorderBtn" onclick="toggleReorder()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 4 3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/></svg>
+        <span>Reordenar</span>
+      </button>
+    </div>
+    <div class="grid" id="booksGrid"></div>
+  </div>
+
+  <!-- NEW BOOK -->
+  <div class="screen" id="screen-new">
+    <div class="topbar">
+      <button class="iconbtn" onclick="go('home')" aria-label="Voltar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+      <h2>Novo livro</h2>
+    </div>
+    <div class="form">
+      <div class="field">
+        <label>Status de leitura</label>
+        <select id="nb-status" onchange="renderNewBookFields()">
+          <option value="Lendo">Lendo agora</option>
+          <option value="Quero Ler">Quero ler</option>
+          <option value="Já Li">Já li</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Título</label>
+        <input id="nb-titulo" placeholder="O nome do vento..." />
+      </div>
+      <div class="field">
+        <label>Autor (opcional)</label>
+        <input id="nb-autor" placeholder="Patrick Rothfuss" />
+      </div>
+      <div id="nb-pagefields" class="row2"></div>
+      <div id="nb-hint"></div>
+      <div>
+        <span class="lbl2">Cor do livro</span>
+        <div class="swatches" id="nb-swatches"></div>
+      </div>
+      <button class="btn block" onclick="saveNewBook()">Salvar livro</button>
+    </div>
+  </div>
+
+  <!-- BOOK DETAIL -->
+  <div class="screen" id="screen-detail">
+    <div class="topbar" style="justify-content:space-between;">
+      <button class="iconbtn" onclick="go('home')" aria-label="Voltar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+      <div style="display:flex;gap:8px;"><button class="iconbtn" onclick="promptEdit()" aria-label="Editar"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><button class="iconbtn" onclick="askDelete()" aria-label="Excluir" style="color:var(--danger);"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div>
+    </div>
+    <div class="detail-hero">
+      <div class="badge" id="d-badge" style="display:inline-block;"></div>
+      <h1 id="d-titulo"></h1>
+      <div class="dau" id="d-autor"></div>
+    </div>
+    <div id="d-body"></div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="screen" id="screen-stats">
+    <div class="header" style="padding-bottom:4px;">
+      <h1 class="title">Progresso</h1>
+      <div class="subtitle">Ritmo, previsões e metas de leitura</div>
+    </div>
+    <div class="sectitle">Resumo</div>
+    <div class="stat2grid" id="progSummary"></div>
+    <div class="sectitle">Lendo agora</div>
+    <div id="progBooks" style="padding:0 22px;display:grid;gap:14px;"></div>
+    <div class="sectitle">Histórico</div>
+    <div class="stat2grid" id="statsCards"></div>
+    <div style="padding:24px 22px;">
+      <h3 style="font-size:20px;">Atividade de leitura</h3>
+      <div style="font-size:13px;color:var(--muted);margin-top:4px;">Últimos 6 meses</div>
+      <div class="heat" id="heatmap"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="screen" id="screen-settings">
+    <div class="topbar">
+      <button class="iconbtn" onclick="go('home')" aria-label="Voltar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+      <h2>Aparência</h2>
+    </div>
+    <div class="sectitle">Tema do aplicativo</div>
+    <div class="themegrid" id="themeGrid"></div>
+
+    <div class="sectitle">Personalizar cores</div>
+    <div class="colorrow">
+      <span class="lbl">Cor de destaque</span>
+      <input type="color" id="custom-primary" onchange="applyCustomColors()" />
+    </div>
+    <div class="colorrow">
+      <span class="lbl">Cor de fundo</span>
+      <input type="color" id="custom-bg" onchange="applyCustomColors()" />
+    </div>
+
+    <div class="sectitle">Prévia</div>
+    <div class="previewcard">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="serif" style="font-size:18px;">Meu livro</span>
+        <span class="badge lendo">Lendo</span>
+      </div>
+      <div class="bar" style="margin-top:12px;"><div class="fill" style="width:64%"></div></div>
+      <div style="margin-top:8px;font-size:13px;color:var(--muted);">64% concluído</div>
+    </div>
+
+    <div class="sectitle">Salvamento e backup</div>
+    <div class="previewcard">
+      <div id="saveBadge" style="font-size:13px;font-weight:500;margin-bottom:4px;"></div>
+      <div id="backupInfo" style="font-size:13px;color:var(--muted);margin-bottom:14px;"></div>
+      <div style="display:grid;gap:10px;">
+        <button class="btn block" onclick="downloadBackup()">Baixar backup (.json)</button>
+        <button class="btn outline block" onclick="copyBackup()">Copiar backup</button>
+        <label class="btn outline block" style="display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:600;">
+          Restaurar de arquivo<input type="file" accept=".json,application/json" style="display:none" onchange="restoreFromFile(event)">
+        </label>
+      </div>
+      <div style="font-size:13px;color:var(--muted);margin:16px 0 6px;">Ou cole o backup aqui e restaure:</div>
+      <textarea id="backupText" style="width:100%;height:100px;border-radius:12px;background:var(--bg);border:1px solid var(--border);color:var(--fg);padding:10px;font-size:11px;font-family:monospace;"></textarea>
+      <button class="btn outline block" style="margin-top:10px;" onclick="restoreFromBox()">Restaurar do texto</button>
+      <div id="backupMsg" style="font-size:13px;color:var(--primary);margin-top:10px;"></div>
+    </div>
+
+    <div class="form">
+      <button class="btn outline block" onclick="resetTheme()">Restaurar tema padrão</button>
+    </div>
+  </div>
+
+</div>
+
+<nav class="bottomnav" id="bottomnav">
+  <button class="navbtn active" id="nav-home" onclick="go('home')">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+    <span>Estante</span>
+  </button>
+  <button class="navbtn" id="nav-stats" onclick="go('stats')">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+    <span>Progresso</span>
+  </button>
+</nav>
+
+<button class="fab" id="fabAdd" onclick="go('new')" aria-label="Adicionar livro">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+</button>
+
+<div class="overlay hidden" id="overlay">
+  <div class="sheet" id="sheetContent"></div>
+</div>
+
+<script>
+/* ---------- Book cover colors ---------- */
+const BOOK_COLORS = ['#B5483A','#3F6B55','#5B52B8','#C9A24B','#2F8FA8','#8E3B5A','#42617F','#6B8F4E','#C0642B'];
+
+/* ---------- App themes ---------- */
+const THEMES = [
+  { id:'bege',   label:'Bege',   primary:'#8C5A3C', bg:'#F3EDE2', card:'#FBF8F2', secondary:'#E8DFD0', border:'#DDD2BF', fg:'#2B2620', muted:'#7A6F60', isLight:true },
+  { id:'sepia',  label:'Sépia',  primary:'#9A5530', bg:'#EADFC8', card:'#F5ECD9', secondary:'#DDCEAE', border:'#D0BF9A', fg:'#3A2D1C', muted:'#85714F', isLight:true },
+  { id:'salvia', label:'Sálvia', primary:'#5C7F5A', bg:'#EAEEE6', card:'#F5F8F1', secondary:'#DDE4D6', border:'#CFD8C6', fg:'#232A22', muted:'#6F7B6B', isLight:true },
+  { id:'claro',  label:'Claro',  primary:'#D9622B', bg:'#F7F6F3', card:'#FFFFFF', secondary:'#EEECE7', border:'#E3E0D8', fg:'#1C1B19', muted:'#77746C', isLight:true },
+  { id:'escuro', label:'Escuro', primary:'#E8803A', bg:'#121110', card:'#1B1A18', secondary:'#262421', border:'#2E2B27', fg:'#F2EFE9', muted:'#9B958A', isLight:false },
+  { id:'azul',   label:'Azul',   primary:'#5B9BF5', bg:'#0E1420', card:'#151C2B', secondary:'#1E2740', border:'#26314A', fg:'#EAF0FA', muted:'#8D9AB5', isLight:false },
+  { id:'verde',  label:'Verde',  primary:'#4CB07A', bg:'#0F1712', card:'#16211A', secondary:'#1E2D24', border:'#263A2D', fg:'#E9F3EC', muted:'#8AA394', isLight:false },
+  { id:'roxo',   label:'Roxo',   primary:'#A78BFA', bg:'#15101F', card:'#1D1730', secondary:'#281F42', border:'#33295A', fg:'#EFEAFB', muted:'#9A90B8', isLight:false },
+  { id:'rosa',   label:'Rosa',   primary:'#EC6FA6', bg:'#1B0F16', card:'#25151F', secondary:'#331E2C', border:'#432839', fg:'#F8EAF0', muted:'#B08C9C', isLight:false },
+];
+const THEME_VER = 2;
+const APP_VERSION = 9;
+function withTimeout(p, ms){ return Promise.race([Promise.resolve(p), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]); }
+function showBanner(msg){
+  let el = document.getElementById('banner');
+  if(!el){
+    el = document.createElement('div'); el.id='banner';
+    el.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:100;background:var(--danger);color:#fff;padding:12px 14px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.3);';
+    el.onclick=()=>el.remove();
+    document.body.appendChild(el);
+  }
+  el.textContent = msg + ' (toque para fechar)';
+}
+window.addEventListener('error', e=>showBanner('Erro: '+(e.message||'desconhecido')));
+window.addEventListener('unhandledrejection', e=>showBanner('Erro: '+((e.reason&&e.reason.message)||'desconhecido')));
+const DEFAULT_THEME = Object.assign({ver:THEME_VER}, THEMES[0]);
+const THEME_KEY = 'leitura:theme';
+const STORAGE_KEY = 'leitura:books';
+
+let books = [];
+let activeTab = 'Lendo';
+const TAB_ORDER = ['Lendo','Quero Ler','Já Li','Todos'];
+let currentBookId = null;
+let selectedBookColor = BOOK_COLORS[0];
+let currentTheme = DEFAULT_THEME;
+
+function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function todayStr(){ return ymd(new Date()); }
+function addDays(s,n){ const d = new Date(s+'T00:00:00'); d.setDate(d.getDate()+n); return ymd(d); }
+function daysBetween(a,b){ return Math.round((new Date(b+'T00:00:00') - new Date(a+'T00:00:00'))/86400000); }
+function fmtDate(s){ const [y,m,d] = s.split('-'); return d+'/'+m+'/'+y; }
+function fmtMin(min){
+  if(min===null || min===undefined || !isFinite(min)) return '—';
+  const t = Math.round(min);
+  if(t<60) return t+' min';
+  const hh = Math.floor(t/60), mm = t%60;
+  return hh+'h'+(mm ? ' '+String(mm).padStart(2,'0')+'min' : '');
+}
+function fmtClock(ms){
+  const s = Math.floor(ms/1000), hh = Math.floor(s/3600), mm = Math.floor((s%3600)/60), ss = s%60;
+  return (hh>0 ? String(hh).padStart(2,'0')+':' : '') + String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
+}
+function f1(n){ return (Math.round(n*10)/10).toFixed(1).replace('.',','); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function toast(msg){
+  let el = document.getElementById('toast');
+  if(!el){ el = document.createElement('div'); el.id='toast'; el.className='toast'; document.body.appendChild(el); }
+  el.textContent = msg; el.style.display = 'block';
+  clearTimeout(toast._t); toast._t = setTimeout(()=>{ el.style.display='none'; }, 3200);
+}
+let pendingConfirm = null;
+function askConfirm(msg, yesLabel, fn){
+  pendingConfirm = fn;
+  openSheet(`<h3>Confirmar</h3><p>${esc(msg)}</p><div class="form" style="padding:0;">
+    <button class="btn block" onclick="runConfirm()">${esc(yesLabel||'Sim')}</button>
+    <button class="btn outline block" onclick="pendingConfirm=null;closeSheet()">Cancelar</button></div>`);
+}
+function runConfirm(){ const f = pendingConfirm; pendingConfirm = null; closeSheet(); if(f) f(); }
+function esc(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------- color helpers ---------- */
+function hexToRgb(hex){
+  hex = hex.replace('#','');
+  if(hex.length===3) hex = hex.split('').map(c=>c+c).join('');
+  const n = parseInt(hex,16);
+  return { r:(n>>16)&255, g:(n>>8)&255, b:n&255 };
+}
+function rgbToHex(r,g,b){
+  return '#' + [r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+}
+function rgbToHsl(r,g,b){
+  r/=255; g/=255; b/=255;
+  const max=Math.max(r,g,b), min=Math.min(r,g,b);
+  let h=0, s=0; const l=(max+min)/2;
+  if(max!==min){
+    const d=max-min;
+    s = l>0.5 ? d/(2-max-min) : d/(max+min);
+    switch(max){
+      case r: h=((g-b)/d + (g<b?6:0)); break;
+      case g: h=((b-r)/d + 2); break;
+      case b: h=((r-g)/d + 4); break;
+    }
+    h/=6;
+  }
+  return {h,s,l};
+}
+function hslToRgb(h,s,l){
+  if(s===0){ const v=l*255; return {r:v,g:v,b:v}; }
+  const hue2rgb=(p,q,t)=>{
+    if(t<0)t+=1; if(t>1)t-=1;
+    if(t<1/6) return p+(q-p)*6*t;
+    if(t<1/2) return q;
+    if(t<2/3) return p+(q-p)*(2/3-t)*6;
+    return p;
+  };
+  const q = l<0.5 ? l*(1+s) : l+s-l*s;
+  const p = 2*l-q;
+  return { r:hue2rgb(p,q,h+1/3)*255, g:hue2rgb(p,q,h)*255, b:hue2rgb(p,q,h-1/3)*255 };
+}
+function adjustLightness(hex, deltaPct){
+  const {r,g,b} = hexToRgb(hex);
+  const hsl = rgbToHsl(r,g,b);
+  hsl.l = Math.max(0, Math.min(1, hsl.l + deltaPct/100));
+  const n = hslToRgb(hsl.h, hsl.s, hsl.l);
+  return rgbToHex(n.r, n.g, n.b);
+}
+function relativeLuminance(hex){
+  const {r,g,b} = hexToRgb(hex);
+  return (0.299*r + 0.587*g + 0.114*b) / 255;
+}
+
+/* ---------- theme engine ---------- */
+function setVars(p){
+  const {r,g,b} = hexToRgb(p.primary);
+  const root = document.documentElement.style;
+  root.setProperty('--primary', p.primary);
+  root.setProperty('--primary-rgb', `${r},${g},${b}`);
+  root.setProperty('--on-primary', relativeLuminance(p.primary) > 0.72 ? '#1c1b19' : '#ffffff');
+  root.setProperty('--bg', p.bg);
+  root.setProperty('--card', p.card);
+  root.setProperty('--secondary', p.secondary);
+  root.setProperty('--border', p.border);
+  root.setProperty('--fg', p.fg);
+  root.setProperty('--muted', p.muted);
+  root.setProperty('--shadow', p.isLight
+    ? '0 1px 2px rgba(0,0,0,.04), 0 6px 18px -8px rgba(60,40,20,.16)'
+    : '0 1px 2px rgba(0,0,0,.3), 0 6px 18px -8px rgba(0,0,0,.5)');
+  const meta = document.querySelector('meta[name=theme-color]');
+  if(meta) meta.setAttribute('content', p.bg);
+}
+function deriveCustom(primary, bg){
+  const isLight = relativeLuminance(bg) > 0.55;
+  return {
+    id:'custom', label:'Personalizado', ver:THEME_VER, primary, bg, isLight,
+    card:      isLight ? adjustLightness(bg, 4)   : adjustLightness(bg, 5),
+    secondary: isLight ? adjustLightness(bg, -5)  : adjustLightness(bg, 10),
+    border:    isLight ? adjustLightness(bg, -10) : adjustLightness(bg, 16),
+    fg:        isLight ? '#241f1a' : '#f2efe9',
+    muted:     isLight ? '#7a7266' : '#9b958a',
+  };
+}
+function normalizeTheme(t){
+  if(!t || t.ver !== THEME_VER || !t.primary || !t.bg) return null;
+  if(t.id !== 'custom'){
+    const preset = THEMES.find(x=>x.id===t.id);
+    if(preset) return Object.assign({ver:THEME_VER}, preset);
+  }
+  return t.card ? t : deriveCustom(t.primary, t.bg);
+}
+function applyTheme(theme){
+  currentTheme = theme;
+  setVars(theme);
+}
+function persistTheme(){
+  const d = JSON.stringify(currentTheme);
+  writeLocal(THEME_KEY, d);
+  return Promise.resolve();
+}
+async function loadTheme(){
+  const saved = readLocal(THEME_KEY);
+  applyTheme(normalizeTheme(saved) || DEFAULT_THEME);
+}
+async function selectTheme(id){
+  const t = THEMES.find(t=>t.id===id);
+  if(!t) return;
+  applyTheme(Object.assign({ver:THEME_VER}, t));
+  await persistTheme();
+  renderSettings();
+}
+async function applyCustomColors(){
+  const primary = document.getElementById('custom-primary').value;
+  const bg = document.getElementById('custom-bg').value;
+  applyTheme(deriveCustom(primary, bg));
+  await persistTheme();
+  renderSettings();
+}
+async function resetTheme(){
+  applyTheme(DEFAULT_THEME);
+  await persistTheme();
+  renderSettings();
+}
+function renderSettings(){
+  document.getElementById('themeGrid').innerHTML = THEMES.map(t=>{
+    const sel = currentTheme.id === t.id ? 'sel' : '';
+    return `<button class="themecard ${sel}" onclick="selectTheme('${t.id}')">
+      <div class="themedot" style="background:${t.bg}">
+        <div class="c" style="background:${t.card};border:1px solid ${t.border}"></div>
+        <div class="c2" style="background:${t.muted}"></div>
+        <div class="p" style="background:${t.primary}"></div>
+      </div>
+      <div class="tn">${t.label}</div>
+    </button>`;
+  }).join('');
+  document.getElementById('custom-primary').value = currentTheme.primary;
+  document.getElementById('custom-bg').value = currentTheme.bg;
+  refreshBackupBox();
+  updateSaveBadge();
+}
+
+/* ---------- storage: everything stays on this device ---------- */
+let saveOk = true;
+function writeLocal(key, text){
+  try{ localStorage.setItem(key, text); saveOk = true; }
+  catch(e){ saveOk = false; showBanner('Não foi possível salvar neste aparelho. Copie o backup em Aparência.'); }
+  updateSaveBadge();
+}
+function readLocal(key){
+  let v = null;
+  try{ v = localStorage.getItem(key); return v ? JSON.parse(v) : null; }
+  catch(e){
+    // keep unreadable data aside instead of letting the next save erase it
+    if(v){ try{ localStorage.setItem(key + ':recuperar', v); }catch(_){} }
+    return null;
+  }
+}
+function loadAll(){
+  const saved = readLocal(STORAGE_KEY);
+  books = Array.isArray(saved) ? saved : [];
+}
+function persist(){
+  writeLocal(STORAGE_KEY, JSON.stringify(books));
+  return Promise.resolve();
+}
+function updateSaveBadge(){
+  const el = document.getElementById('saveBadge');
+  if(!el) return;
+  el.textContent = saveOk ? '● Salvamento automático ativo (neste aparelho)' : 'Erro ao salvar — use o backup abaixo';
+  el.style.color = saveOk ? 'var(--primary)' : 'var(--danger)';
+}
+// same app open in two windows: pick up what the other one saved
+window.addEventListener('storage', e=>{
+  if(e.key !== STORAGE_KEY && e.key !== 'leitura:timer') return;
+  loadAll();
+  timer = readLocal('leitura:timer');
+  if(document.getElementById('screen-home').classList.contains('active')) renderHome();
+  else if(document.getElementById('screen-stats').classList.contains('active')){ renderStats(); renderProgress(); }
+  else if(document.getElementById('screen-detail').classList.contains('active') && document.getElementById('overlay').classList.contains('hidden')) renderDetail();
+});
+
+/* ---------- backup / restore ---------- */
+function buildBackup(){
+  return JSON.stringify({ app:'controle-de-leitura', version:1, exportedAt:new Date().toISOString(), theme:currentTheme, books }, null, 2);
+}
+function refreshBackupBox(){
+  const box = document.getElementById('backupText');
+  if(box) box.value = buildBackup();
+  const info = document.getElementById('backupInfo');
+  if(info) info.textContent = books.length + (books.length===1?' livro':' livros') + ' no app agora · versão ' + APP_VERSION;
+}
+async function downloadBackup(){
+  const name = 'backup-leitura-' + todayStr() + '.json';
+  const blob = new Blob([buildBackup()], {type:'application/json'});
+  // phones: the share sheet lets the person pick Files, Drive, e-mail...
+  if(matchMedia('(pointer:coarse)').matches && navigator.canShare){
+    const file = new File([blob], name, {type:'application/json'});
+    if(navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file]}); setBackupMsg('Backup gerado.'); return; }
+      catch(e){ if(e.name === 'AbortError') return; }
+    }
+  }
+  const a = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 60000);
+  setBackupMsg('Se o download não iniciar, use "Copiar backup" e guarde o texto.');
+}
+async function copyBackup(){
+  const box = document.getElementById('backupText');
+  box.value = buildBackup();
+  try{ await navigator.clipboard.writeText(box.value); setBackupMsg('Backup copiado! Cole em um bloco de notas para guardar.'); }
+  catch(e){ box.select(); document.execCommand('copy'); setBackupMsg('Copiado (ou selecione o texto abaixo e copie manualmente).'); }
+}
+function setBackupMsg(t){ const m=document.getElementById('backupMsg'); if(m) m.textContent=t; }
+function restoreFromText(txt){
+  let data;
+  try{ data = JSON.parse(txt); if(!data || !Array.isArray(data.books)) throw new Error('formato'); }
+  catch(e){ setBackupMsg('Backup inválido. Cole o texto completo do backup.'); return; }
+  askConfirm('Restaurar ' + data.books.length + ' livro(s)? Isso substitui os dados atuais.', 'Restaurar', async ()=>{
+    books = data.books;
+    normalizeOrder();
+    const t = normalizeTheme(data.theme);
+    if(t){ applyTheme(t); await persistTheme(); }
+    await persist();
+    renderSettings();
+    setBackupMsg('Backup restaurado com sucesso!');
+  });
+}
+function restoreFromBox(){ restoreFromText(document.getElementById('backupText').value); }
+function restoreFromFile(ev){
+  const f = ev.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => restoreFromText(r.result);
+  r.readAsText(f);
+  ev.target.value='';
+}
+
+/* ---------- navigation ---------- */
+function go(screen){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+screen).classList.add('active');
+  document.getElementById('fabAdd').style.display = screen === 'home' ? 'flex' : 'none';
+  document.getElementById('bottomnav').style.display = (screen==='home' || screen==='stats') ? 'flex' : 'none';
+  document.getElementById('nav-home').classList.toggle('active', screen==='home');
+  document.getElementById('nav-stats').classList.toggle('active', screen==='stats');
+  if(screen === 'home') renderHome();
+  if(screen === 'new') openNewBook();
+  if(screen === 'detail') renderDetail();
+  if(screen === 'stats'){ renderStats(); renderProgress(); }
+  if(screen === 'settings') renderSettings();
+  window.scrollTo(0,0);
+}
+
+/* ---------- home ---------- */
+function coverHtml(b, big){
+  const c1 = b.capaCor || '#8C5A3C';
+  const c2 = adjustLightness(c1, -14);
+  const letter = (b.titulo||'?').trim().charAt(0).toUpperCase();
+  const size = big ? 'width:96px;height:140px;' : '';
+  return `<div class="cover" style="${size}background:linear-gradient(145deg,${c1},${c2})"><span${big?' style="font-size:42px"':''}>${esc(letter)}</span></div>`;
+}
+function renderHome(){
+  renderStreakChip();
+  const total = books.length;
+  const lendo = books.filter(b=>b.status==='Lendo').length;
+  const querLer = books.filter(b=>b.status==='Quero Ler').length;
+  const jaLi = books.filter(b=>b.status==='Já Li').length;
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat"><div class="n">${total}</div><div class="l">Total</div></div>
+    <div class="stat"><div class="n" style="color:var(--primary)">${lendo}</div><div class="l">Lendo</div></div>
+    <div class="stat"><div class="n">${querLer}</div><div class="l">Quero ler</div></div>
+    <div class="stat"><div class="n">${jaLi}</div><div class="l">Já li</div></div>
+  `;
+  document.getElementById('tabsRow').innerHTML = TAB_ORDER.map(t=>
+    `<button class="tab ${activeTab===t?'active':''}" onclick="setTab('${t}')">${t}</button>`
+  ).join('');
+  const rb = document.getElementById('reorderBtn');
+  rb.className = 'linkbtn' + (reorderMode ? ' on' : '');
+  rb.style.display = curSort()==='manual' ? '' : 'none';
+  document.getElementById('sortSel').value = curSort();
+  rb.querySelector('span').textContent = reorderMode ? 'Concluir' : 'Reordenar';
+  const list = visibleList();
+  const grid = document.getElementById('booksGrid');
+  if(list.length===0){
+    grid.innerHTML = `<div class="empty">
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto;opacity:.6"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+      <h3>Nenhum livro aqui</h3><p>Toque no + para adicionar um livro e começar a acompanhar sua leitura.</p></div>`;
+    return;
+  }
+  grid.innerHTML = list.map((b,idx)=>{
+    const tot = b.totalPaginas || 0;
+    const pct = tot>0 ? Math.round((b.paginaAtual/tot)*100) : 0;
+    const rem = tot - b.paginaAtual;
+    const badgeClass = b.status==='Lendo' ? 'lendo' : (b.status==='Já Li' ? 'jali' : '');
+    let prog;
+    if(b.status==='Quero Ler'){
+      prog = `<div class="progwrap"><span style="font-size:13px;color:var(--muted)">Na sua fila de leitura</span></div>`;
+    } else {
+      const remText = b.status==='Já Li' ? 'Concluído' : `Faltam ${rem} pág.`;
+      const leftLabel = b.status==='Já Li'
+        ? (b.nota!=null && b.nota!==undefined ? `<span style="color:var(--primary)">★ ${fmtNota(b.nota)}</span>` : `<span style="color:var(--muted);font-weight:500">Sem nota</span>`)
+        : pct + '%';
+      prog = `<div class="progwrap">
+        <div class="progline"><span class="pct">${leftLabel}</span><span>${remText}</span></div>
+        <div class="bar"><div class="fill" style="width:${pct}%"></div></div>
+      </div>`;
+    }
+    const clk = reorderMode ? '' : `openDetail('${b.id}')`;
+    return `<div class="book" style="--accent:${b.capaCor||'var(--primary)'}" onclick="${clk}">
+      <div class="bookbody">
+        <div class="bookhead">
+          <div style="min-width:0"><div class="tt">${esc(b.titulo)}</div>${b.autor?`<div class="au">${esc(b.autor)}</div>`:''}</div>
+          <div class="badge ${badgeClass}">${b.status}</div>
+        </div>
+        ${prog}
+      </div>
+      ${reorderMode ? moverHtml(b.id, idx, list.length) : ''}
+    </div>`;
+  }).join('');
+}
+function setTab(t){ activeTab = t; if(curSort()!=='manual') reorderMode = false; renderHome(); }
+
+/* ---------- new book ---------- */
+function openNewBook(){
+  const defaultStatus = ['Lendo','Quero Ler','Já Li'].includes(activeTab) ? activeTab : 'Lendo';
+  document.getElementById('nb-status').value = defaultStatus;
+  document.getElementById('nb-titulo').value = '';
+  document.getElementById('nb-autor').value = '';
+  selectedBookColor = BOOK_COLORS[Math.floor(Math.random()*BOOK_COLORS.length)];
+  document.getElementById('nb-swatches').innerHTML = BOOK_COLORS.map(c=>
+    `<div class="swatch ${c===selectedBookColor?'sel':''}" style="background:${c}" onclick="pickBookColor('${c}',this)"></div>`
+  ).join('');
+  renderNewBookFields();
+}
+function pickBookColor(c, el){
+  selectedBookColor = c;
+  document.querySelectorAll('#nb-swatches .swatch').forEach(s=>s.classList.remove('sel'));
+  el.classList.add('sel');
+}
+function renderNewBookFields(){
+  const status = document.getElementById('nb-status').value;
+  const fieldsEl = document.getElementById('nb-pagefields');
+  const hintEl = document.getElementById('nb-hint');
+  if(status==='Quero Ler'){
+    fieldsEl.innerHTML = '';
+    hintEl.innerHTML = `<div class="hint">Você poderá informar o número de páginas quando começar a ler.</div>`;
+  } else {
+    fieldsEl.innerHTML = `
+      <div class="field"><label>Total de páginas</label><input type="number" id="nb-total" placeholder="352" min="1" /></div>
+      <div class="field"><label>Página atual</label><input type="number" id="nb-atual" placeholder="0" min="0" ${status==='Já Li'?'disabled':''} /></div>
+    `;
+    hintEl.innerHTML = '';
+  }
+}
+async function saveNewBook(){
+  const status = document.getElementById('nb-status').value;
+  const titulo = document.getElementById('nb-titulo').value.trim();
+  const autor = document.getElementById('nb-autor').value.trim();
+  if(!titulo){ toast('Informe o título do livro.'); return; }
+  let totalPaginas = null, paginaAtual = 0, dataInicio = null, dataConclusao = null;
+  if(status !== 'Quero Ler'){
+    totalPaginas = parseInt(document.getElementById('nb-total').value, 10);
+    if(!totalPaginas || totalPaginas < 1){ toast('Informe o total de páginas.'); return; }
+    if(status === 'Já Li'){ paginaAtual = totalPaginas; dataConclusao = todayStr(); }
+    else { paginaAtual = parseInt(document.getElementById('nb-atual').value,10) || 0; dataInicio = todayStr(); }
+    if(paginaAtual > totalPaginas) paginaAtual = totalPaginas;
+  }
+  books.push({ id: uid(), ordem: topOrder(), titulo, autor, totalPaginas, paginaAtual, status, capaCor: selectedBookColor,
+    dataInicio, dataConclusao, createdAt: Date.now(), sessions: {} });
+  activeTab = status;
+  await persist();
+  go('home');
+}
+
+/* ---------- detail ---------- */
+function openDetail(id){ currentBookId = id; go('detail'); }
+function currentBook(){ return books.find(b=>b.id===currentBookId); }
+
+function renderDetail(){
+  const b = currentBook();
+  if(!b){ go('home'); return; }
+  const badgeClass = b.status==='Lendo' ? 'lendo' : (b.status==='Já Li' ? 'jali' : '');
+  document.getElementById('d-badge').className = 'badge '+badgeClass;
+  document.getElementById('d-badge').textContent = b.status;
+  document.getElementById('d-titulo').textContent = b.titulo;
+  document.getElementById('d-autor').textContent = b.autor || '';
+  const body = document.getElementById('d-body');
+
+  if(b.status==='Quero Ler'){
+    body.innerHTML = `
+      <div style="width:84px;height:84px;border-radius:50%;background:rgba(var(--primary-rgb),.14);color:var(--primary);display:flex;align-items:center;justify-content:center;margin:26px auto 8px;">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      </div>
+      <p style="text-align:center;color:var(--muted);font-size:14px;margin:10px 0 6px;">Na sua fila de leitura</p>
+      <div class="form">
+        <button class="btn block" onclick="promptStartReading()">Começar a ler</button>
+        <button class="btn outline block" onclick="promptMarkRead()">Já li este livro</button>
+      </div>`;
+    return;
+  }
+  if(b.status==='Já Li'){
+    body.innerHTML = `
+      <div style="text-align:center;padding:24px 22px 8px;">
+        <div style="width:84px;height:84px;border-radius:50%;background:rgba(var(--primary-rgb),.14);color:var(--primary);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </div>
+        <h2 style="font-size:26px;">Leitura concluída</h2>
+        <p style="color:var(--muted);font-size:14px;margin:6px 0 0;">${b.paginasEstimadas?'~':''}${b.totalPaginas} páginas lidas</p>${b.paginasEstimadas?'<p style="color:var(--muted);font-size:12px;margin:8px 0 0;">Número de páginas estimado. Toque no lápis para corrigir.</p>':''}
+      </div>
+      <div style="padding:6px 22px 0;text-align:center;">
+        <div class="seclabel" style="padding:0 0 8px;">Sua nota</div>
+        <div class="serif" style="font-size:46px;line-height:1;color:var(--primary);">${b.nota!=null?fmtNota(b.nota):'—'}<span style="font-size:18px;color:var(--muted);font-weight:500;"> / 10</span></div>
+        <div class="chips" style="margin-top:16px;">${Array.from({length:11},(_,i)=>`<button class="chip ${b.nota===i?'sel':''}" onclick="setNota(${i})">${i}</button>`).join('')}</div>
+        <div style="display:flex;justify-content:center;gap:6px;margin-top:10px;flex-wrap:wrap;">
+          <button class="linkbtn" onclick="stepNota(-0.5)">− 0,5</button>
+          <button class="linkbtn" onclick="stepNota(0.5)">+ 0,5</button>
+          ${b.nota!=null?'<button class="linkbtn" onclick="setNota(null)">Remover nota</button>':''}
+        </div>
+      </div>
+      <div class="form">
+        <button class="btn outline block" onclick="rereadBook()">Ler novamente</button>
+      </div>`;
+    return;
+  }
+  const total = b.totalPaginas || 1;
+  const pct = Math.min(100, Math.round((b.paginaAtual/total)*100));
+  const rem = total - b.paginaAtual;
+  const r = 84, c = 2*Math.PI*r, off = c - (pct/100)*c;
+  body.innerHTML = `
+    <div class="circle-wrap">
+      <svg width="200" height="200" viewBox="0 0 200 200">
+        <circle cx="100" cy="100" r="${r}" stroke="var(--secondary)" stroke-width="10" fill="none"/>
+        <circle cx="100" cy="100" r="${r}" stroke="var(--primary)" stroke-width="10" fill="none"
+          stroke-dasharray="${c}" stroke-dashoffset="${off}" stroke-linecap="round" style="transition:stroke-dashoffset .5s ease"/>
+      </svg>
+      <div class="circle-pct">${pct}%<small>concluído</small></div>
+    </div>
+    <div class="stat2grid">
+      <div class="stat2"><div class="lab">Página atual</div>
+        <input class="pageedit" type="number" id="pageInput" value="${b.paginaAtual}" min="0" max="${total}" onchange="setPage(this.value)"/>
+      </div>
+      <div class="stat2"><div class="lab">Faltam</div><div class="val" style="color:var(--muted)">${rem}</div></div>
+    </div>
+    ${timerCardHtml(b)}
+    <div class="seclabel">Avanço rápido</div>
+    <div class="quickgrid">
+      ${[1,5,10,25].map(inc=>`<button class="qbtn" ${b.paginaAtual+inc>total?'disabled':''} onclick="advance(${inc})">+${inc}</button>`).join('')}
+    </div>
+    <div class="form" style="padding-top:24px;"><button class="btn outline block" onclick="setPage(0)">Reiniciar leitura</button></div>
+  `;
+}
+
+async function updateProgress(newPage){
+  const b = currentBook();
+  const total = b.totalPaginas || 0;
+  let np = Math.max(0, Math.min(total, newPage));
+  const inc = np - b.paginaAtual;
+  b.paginaAtual = np;
+  if(inc > 0){
+    const day = todayStr();
+    b.sessions = b.sessions || {};
+    b.sessions[day] = (b.sessions[day]||0) + inc;
+  }
+  if(total>0 && np===total){
+    b.status = 'Já Li';
+    b.concluidoEm = Date.now();
+    b.ordem = topOrder();
+    if(!b.dataConclusao) b.dataConclusao = todayStr();
+  }
+  await persist();
+  renderDetail();
+}
+function advance(n){ updateProgress(currentBook().paginaAtual + n); }
+function setPage(v){ updateProgress(parseInt(v,10)||0); }
+async function rereadBook(){
+  const b = currentBook();
+  b.paginaAtual = 0; b.status = 'Lendo'; b.dataInicio = todayStr(); b.dataConclusao = null; b.concluidoEm = null;
+  await persist(); renderDetail();
+}
+
+function promptStartReading(){
+  openSheet(`
+    <h3>Começar a ler</h3>
+    <p>Informe os dados do livro para iniciar o acompanhamento.</p>
+    <div class="form" style="padding:0;">
+      <div class="field"><label>Total de páginas</label><input type="number" id="sr-total" min="1" placeholder="352"/></div>
+      <div class="field"><label>Página atual (opcional)</label><input type="number" id="sr-atual" min="0" placeholder="0"/></div>
+      <button class="btn block" onclick="confirmStartReading()">Começar a ler</button>
+      <button class="btn outline block" onclick="closeSheet()">Cancelar</button>
+    </div>
+  `);
+}
+async function confirmStartReading(){
+  const total = parseInt(document.getElementById('sr-total').value,10);
+  if(!total || total<1){ toast('Informe o total de páginas.'); return; }
+  let atual = parseInt(document.getElementById('sr-atual').value,10) || 0;
+  if(atual>total) atual = total;
+  const b = currentBook();
+  b.totalPaginas = total; b.paginaAtual = atual; b.status='Lendo'; b.dataInicio = todayStr();
+  await persist(); closeSheet(); renderDetail();
+}
+function promptMarkRead(){
+  openSheet(`
+    <h3>Já li este livro</h3>
+    <p>Informe o total de páginas para registrar a conclusão.</p>
+    <div class="form" style="padding:0;">
+      <div class="field"><label>Total de páginas</label><input type="number" id="mr-total" min="1" placeholder="352"/></div>
+      <button class="btn block" onclick="confirmMarkRead()">Marcar como lido</button>
+      <button class="btn outline block" onclick="closeSheet()">Cancelar</button>
+    </div>
+  `);
+}
+async function confirmMarkRead(){
+  const total = parseInt(document.getElementById('mr-total').value,10);
+  if(!total || total<1){ toast('Informe o total de páginas.'); return; }
+  const b = currentBook();
+  b.totalPaginas = total; b.paginaAtual = total; b.status='Já Li'; b.dataConclusao = todayStr(); b.concluidoEm = Date.now(); b.ordem = topOrder();
+  await persist(); closeSheet(); renderDetail();
+}
+function promptEdit(){
+  const b = currentBook();
+  openSheet(`
+    <h3>Editar livro</h3>
+    <p>Corrija o título, o autor ou o total de páginas.</p>
+    <div class="form" style="padding:0;">
+      <div class="field"><label>Título</label><input id="ed-titulo" value="${esc(b.titulo)}"/></div>
+      <div class="field"><label>Autor</label><input id="ed-autor" value="${esc(b.autor||'')}"/></div>
+      <div class="field"><label>Total de páginas</label><input type="number" id="ed-total" min="1" value="${b.totalPaginas||''}"/></div>
+      <button class="btn block" onclick="confirmEdit()">Salvar</button>
+      <button class="btn outline block" onclick="closeSheet()">Cancelar</button>
+    </div>
+  `);
+}
+async function confirmEdit(){
+  const b = currentBook();
+  const t = document.getElementById('ed-titulo').value.trim();
+  if(!t){ toast('Informe o título.'); return; }
+  b.titulo = t;
+  b.autor = document.getElementById('ed-autor').value.trim();
+  const tot = parseInt(document.getElementById('ed-total').value,10);
+  if(tot && tot>0 && tot !== b.totalPaginas){
+    b.totalPaginas = tot;
+    if(b.status==='Já Li') b.paginaAtual = tot;
+    else if(b.paginaAtual>tot) b.paginaAtual = tot;
+    b.paginasEstimadas = false;
+  }
+  await persist(); closeSheet(); renderDetail();
+}
+let reorderMode = false;
+function fmtNota(n){ return String(n).replace('.',','); }
+function topOrder(){ return Math.max(0, ...books.map(b=>b.ordem||0)) + 1; }
+function normalizeOrder(){
+  const missing = books.filter(b=>typeof b.ordem!=='number');
+  if(!missing.length) return false;
+  const key = b => b.concluidoEm || b.createdAt || 0;
+  let base = Math.max(0, ...books.filter(b=>typeof b.ordem==='number').map(b=>b.ordem));
+  missing.sort((a,b)=>key(a)-key(b)).forEach(b=>{ b.ordem = ++base; });
+  return true;
+}
+const SORT_MODES = ['manual','recentes','antigos','nota_desc','nota_asc'];
+let sortModes = (()=>{ try{ const o = JSON.parse(localStorage.getItem('leitura:sorts')||'{}'); const r = {}; Object.keys(o).forEach(k=>{ if(SORT_MODES.includes(o[k])) r[k]=o[k]; }); return r; }catch(e){ return {}; } })();
+function curSort(){ return sortModes[activeTab] || 'manual'; }   // sorting is stored per tab
+function setSort(v){
+  sortModes[activeTab] = SORT_MODES.includes(v) ? v : 'manual';
+  writeLocal('leitura:sorts', JSON.stringify(sortModes));
+  if(curSort()!=='manual') reorderMode = false;
+  renderHome();
+}
+function visibleList(){
+  const l = activeTab==='Todos' ? books.slice() : books.filter(b=>b.status===activeTab);
+  const mode = curSort();
+  const byOrdem = (a,b)=>(b.ordem||0)-(a.ordem||0);
+  const hasNota = b => typeof b.nota==='number' && b.status==='Já Li';
+  if(mode==='recentes') return l.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  if(mode==='antigos')  return l.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+  if(mode==='nota_desc' || mode==='nota_asc'){
+    const dir = mode==='nota_desc' ? -1 : 1;
+    return l.sort((a,b)=>{
+      const ha = hasNota(a), hb = hasNota(b);
+      if(ha!==hb) return ha ? -1 : 1;          // books without a rating go last
+      if(ha && a.nota!==b.nota) return dir*(a.nota-b.nota);
+      return byOrdem(a,b);
+    });
+  }
+  return l.sort(byOrdem);
+}
+function toggleReorder(){ reorderMode = !reorderMode; renderHome(); }
+function moverHtml(id, idx, n){
+  const up = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>';
+  const down = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  return `<div class="mover">
+    <button class="mbtn" ${idx===0?'disabled':''} aria-label="Subir" onclick="event.stopPropagation();moveBook('${id}',-1)">${up}</button>
+    <button class="mbtn" ${idx===n-1?'disabled':''} aria-label="Descer" onclick="event.stopPropagation();moveBook('${id}',1)">${down}</button>
+  </div>`;
+}
+async function moveBook(id, dir){
+  const list = visibleList();
+  const i = list.findIndex(b=>b.id===id);
+  const j = i + dir;
+  if(i<0 || j<0 || j>=list.length) return;
+  const a = list[i], b = list[j];
+  const tmp = a.ordem; a.ordem = b.ordem; b.ordem = tmp;
+  await persist();
+  renderHome();
+}
+async function setNota(v){
+  const b = currentBook();
+  b.nota = (v===null) ? null : Math.max(0, Math.min(10, v));
+  await persist(); renderDetail();
+}
+function stepNota(d){
+  const b = currentBook();
+  const base = (b.nota===null || b.nota===undefined) ? 0 : b.nota;
+  setNota(Math.round((base + d)*2)/2);
+}
+let timer = null;
+function timerElapsed(){
+  if(!timer) return 0;
+  return (timer.accumulatedMs||0) + (timer.running ? Date.now() - timer.startedAt : 0);
+}
+function saveTimer(){
+  writeLocal('leitura:timer', JSON.stringify(timer));
+}
+function startTimer(){
+  const b = currentBook();
+  if(timer && timer.bookId !== b.id){ toast('Já existe um cronômetro em uso em outro livro.'); return; }
+  if(!timer) timer = { bookId:b.id, running:true, startedAt:Date.now(), accumulatedMs:0 };
+  else { timer.running = true; timer.startedAt = Date.now(); }
+  saveTimer(); renderDetail();
+}
+function pauseTimer(silent){
+  if(!timer || !timer.running) return;
+  timer.accumulatedMs = (timer.accumulatedMs||0) + (Date.now() - timer.startedAt);
+  timer.running = false;
+  saveTimer();
+  if(!silent) renderDetail();
+}
+function discardTimer(){
+  timer = null; saveTimer(); toast('Cronômetro descartado'); renderDetail();
+}
+function finishTimer(){
+  if(!timer) return;
+  pauseTimer(true);
+  const ms = timerElapsed();
+  const b0 = currentBook();
+  const pace = b0 ? (paceOf(b0) || globalPace()) : null;
+  const est = pace ? Math.max(1, Math.round((ms/60000)/pace)) : null;
+  openSheet(`
+    <h3>Quantas páginas você leu?</h3>
+    <p>Tempo cronometrado: <b>${fmtClock(ms)}</b>. Informe quantas páginas leu nesse tempo (não a página em que parou).${est ? ` Sugestão pelo seu ritmo: ~${est}.` : ''}</p>
+    <div class="form" style="padding:0;">
+      <div class="field"><label>Páginas lidas</label><input type="number" id="tm-pages" min="1" inputmode="numeric" placeholder="5" value="${est||''}"/></div>
+      <button class="btn block" onclick="confirmFinish()">Salvar leitura</button>
+      <button class="btn outline block" onclick="closeSheet()">Voltar (manter pausado)</button>
+    </div>
+  `);
+}
+function logReading(b, seg, pag){
+  const left = Math.max(0, (b.totalPaginas||0) - b.paginaAtual);
+  const real = Math.max(1, Math.min(pag, left || pag));
+  b.leituras = b.leituras || [];
+  b.leituras.push({ data: todayStr(), seg: Math.max(1, Math.round(seg)), pag: real });
+}
+async function confirmFinish(){
+  const pages = parseInt(document.getElementById('tm-pages').value, 10);
+  if(!pages || pages<1){ toast('Informe quantas páginas você leu.'); return; }
+  const b = currentBook();
+  logReading(b, timerElapsed()/1000, pages);
+  timer = null; saveTimer();
+  const pace = paceOf(b);
+  const leftAfter = Math.max(0, (b.totalPaginas||0) - Math.min(b.totalPaginas||0, b.paginaAtual + pages));
+  if(pace) toast('Ritmo: ' + f1(pace) + ' min/pág' + (leftAfter>0 ? ' · faltam ~' + fmtMin(leftAfter*pace) : ''));
+  closeSheet();
+  await updateProgress(b.paginaAtual + pages);
+}
+function promptManualLog(){
+  openSheet(`
+    <h3>Registrar leitura</h3>
+    <p>Use quando você leu sem o cronômetro.</p>
+    <div class="form" style="padding:0;">
+      <div class="field"><label>Minutos lidos</label><input type="number" id="ml-min" min="1" inputmode="numeric" placeholder="30"/></div>
+      <div class="field"><label>Páginas lidas</label><input type="number" id="ml-pag" min="1" inputmode="numeric" placeholder="12"/></div>
+      <button class="btn block" onclick="confirmManualLog()">Salvar</button>
+      <button class="btn outline block" onclick="closeSheet()">Cancelar</button>
+    </div>
+  `);
+}
+async function confirmManualLog(){
+  const min = parseFloat(document.getElementById('ml-min').value);
+  const pag = parseInt(document.getElementById('ml-pag').value, 10);
+  if(!min || min<=0 || !pag || pag<1){ toast('Informe os minutos e as páginas.'); return; }
+  const b = currentBook();
+  logReading(b, min*60, pag);
+  closeSheet();
+  await updateProgress(b.paginaAtual + pag);
+}
+function timerCardHtml(b){
+  const mine = timer && timer.bookId === b.id;
+  const other = (timer && !mine) ? books.find(x=>x.id===timer.bookId) : null;
+  let controls;
+  if(other) controls = `<p style="color:var(--muted);font-size:13px;margin:0;">Cronômetro em uso em "<b>${esc(other.titulo)}</b>". Finalize-o antes de iniciar outro.</p>`;
+  else if(!mine) controls = `<button class="btn block" onclick="startTimer()">Iniciar leitura</button>`;
+  else if(timer.running) controls = `<div class="row3"><button class="btn outline" onclick="pauseTimer()">Pausar</button><button class="btn" onclick="finishTimer()">Finalizar</button></div>`;
+  else controls = `<div class="row3"><button class="btn outline" onclick="startTimer()">Continuar</button><button class="btn" onclick="finishTimer()">Finalizar</button></div><button class="linkbtn" style="margin-top:6px" onclick="discardTimer()">Descartar</button>`;
+  const own = paceOf(b);
+  if(!mine && !other && own!==null){
+    const nLogs = (b.leituras||[]).length;
+    const leftNow = Math.max(0, (b.totalPaginas||0) - b.paginaAtual);
+    const rows = (b.leituras||[]).slice(-3).reverse().map(l=>`<div class="logrow"><span>${fmtDate(l.data)}</span><span>${l.pag} pág · ${fmtMin(l.seg/60)}</span></div>`).join('');
+    return `<div class="timercard">
+      <div style="font-size:12px;color:var(--muted);font-weight:500;">Seu ritmo neste livro</div>
+      <div class="clock" style="font-size:34px;margin-top:4px;">${f1(own)} <span style="font-size:15px;color:var(--muted);font-weight:500;">min/página</span></div>
+      <div style="color:var(--muted);font-size:13px;margin-top:6px;">Faltam ~${fmtMin(leftNow*own)} para terminar · ${nLogs} ${nLogs===1?'medição':'medições'}</div>
+      <div class="row3" style="margin-top:14px;">
+        <button class="btn outline" style="height:44px;font-size:14px;" onclick="startTimer()">Medir de novo</button>
+        <button class="btn outline" style="height:44px;font-size:14px;" onclick="promptManualLog()">Registrar leitura</button>
+      </div>
+      <div style="margin-top:12px;text-align:left;">${rows}</div>
+    </div>`;
+  }
+  const logs = (b.leituras||[]).slice(-5).reverse();
+  const logHtml = logs.length ? `<div style="margin-top:16px;text-align:left;"><div class="seclabel" style="padding:0 0 4px;">Últimas leituras</div>${logs.map(l=>`<div class="logrow"><span>${fmtDate(l.data)}</span><span>${l.pag} pág · ${fmtMin(l.seg/60)} · ${f1(l.seg/60/l.pag)} min/pág</span></div>`).join('')}</div>` : '';
+  return `<div class="timercard">
+    <div style="font-size:12px;color:var(--muted);font-weight:500;margin-bottom:6px;">Cronômetro de leitura${mine && !timer.running ? ' · pausado' : ''}</div>
+    <div class="clock" id="timerDisplay">${fmtClock(mine ? timerElapsed() : 0)}</div>
+    <div style="margin-top:14px;">${controls}</div>
+    <button class="linkbtn" style="margin-top:6px" onclick="promptManualLog()">Registrar sem cronômetro</button>
+    ${logHtml}
+  </div>`;
+}
+function paceOf(b){
+  let secs = 0, pags = 0;
+  (b.leituras||[]).forEach(l=>{ secs += l.seg; pags += l.pag; });
+  return pags>0 ? secs/60/pags : null;
+}
+function globalPace(){
+  let secs = 0, pags = 0;
+  books.forEach(b=>(b.leituras||[]).forEach(l=>{ secs += l.seg; pags += l.pag; }));
+  return pags>0 ? secs/60/pags : null;
+}
+function bookForecast(b){
+  const total = b.totalPaginas || 0, left = Math.max(0, total - b.paginaAtual);
+  const own = paceOf(b);
+  const minPerPage = own!==null ? own : globalPace();
+  const paceGeral = own===null && minPerPage!==null;
+  const today = todayStr();
+  let p7 = 0;
+  for(let i=0;i<7;i++) p7 += (b.sessions||{})[addDays(today,-i)] || 0;
+  const ppd7 = p7/7;
+  const timeLeft = minPerPage!==null ? left*minPerPage : null;
+  let goal = null;
+  if(b.metaData){
+    const diff = daysBetween(today, b.metaData);
+    if(diff>=0){
+      const dl = diff+1, ppd = left/dl;
+      const pToday = (b.sessions||{})[today] || 0;
+      const dailyNeed = Math.max(1, Math.ceil((left + pToday)/dl));   // target per day, measured from the start of today
+      const todayLeft = Math.max(0, dailyNeed - pToday);
+      goal = { dl, ppd, dailyNeed, todayLeft, mpd: minPerPage!==null ? ppd*minPerPage : null, overdue:false };
+    } else goal = { overdue:true };
+  }
+  const eta = (ppd7>0 && left>0) ? addDays(today, Math.ceil(left/ppd7)) : null;
+  return { total, left, minPerPage, paceGeral, ppd7, timeLeft, goal, eta };
+}
+function renderProgress(){
+  const today = todayStr();
+  let secToday = 0, secAll = 0, pagAll = 0, pagesToday = 0;
+  books.forEach(b=>{
+    (b.leituras||[]).forEach(l=>{ secAll += l.seg; pagAll += l.pag; if(l.data===today) secToday += l.seg; });
+    pagesToday += (b.sessions||{})[today] || 0;
+  });
+  const avg = pagAll>0 ? secAll/60/pagAll : null;
+  document.getElementById('progSummary').innerHTML = `
+    <div class="stat2"><div class="lab">Tempo lido hoje</div><div class="val" style="font-size:26px">${secToday>0 ? fmtMin(secToday/60) : '0 min'}</div></div>
+    <div class="stat2"><div class="lab">Páginas hoje</div><div class="val">${pagesToday}</div></div>
+    <div class="stat2"><div class="lab">Minutos por página</div><div class="val">${avg!==null ? f1(avg) : '—'}</div></div>
+    <div class="stat2"><div class="lab">Páginas por hora</div><div class="val">${avg!==null ? Math.round(60/avg) : '—'}</div></div>`;
+  const reading = books.filter(b=>b.status==='Lendo' && b.totalPaginas).sort((a,b)=>(b.ordem||0)-(a.ordem||0));
+  const box = document.getElementById('progBooks');
+  if(!reading.length){
+    box.innerHTML = `<div class="hint">Nenhum livro em leitura com total de páginas. Inicie um livro na aba Estante para ver previsões e metas.</div>`;
+    return;
+  }
+  box.innerHTML = reading.map(b=>{
+    const f = bookForecast(b);
+    const pct = Math.min(100, Math.round((b.paginaAtual/f.total)*100));
+    const pl = (n,s,p)=> n+' '+(n===1?s:p);
+    let goalHtml = '';
+    if(f.goal && f.goal.overdue){
+      goalHtml = `<div class="goal"><div class="goalhead"><span>Meta · até ${fmtDate(b.metaData)}</span><span class="gpill">Vencida</span></div>
+        <div class="gstat warn">A data da meta já passou. Defina uma nova data para recalcular.</div></div>`;
+    } else if(f.goal){
+      const g = f.goal;
+      const todayMin = f.minPerPage!==null ? g.todayLeft*f.minPerPage : null;
+      const hero = g.todayLeft>0
+        ? `Hoje: leia <b>${pl(g.todayLeft,'página','páginas')}</b>${todayMin!==null ? ` <span class="gm">(~${fmtMin(todayMin)})</span>` : ''}`
+        : `<b>Meta de hoje cumprida</b>`;
+      let st;
+      if(g.todayLeft===0){
+        st = {c:'ok', t:`Mantendo ${g.dailyNeed} pág/dia, você termina até ${fmtDate(b.metaData)}.`};
+      } else if(f.ppd7>0 && f.eta){
+        const d = daysBetween(b.metaData, f.eta);
+        if(d<=0) st = {c:'ok', t:`No ritmo: termina em ${fmtDate(f.eta)}${d<0 ? ` (${pl(-d,'dia','dias')} antes da meta)` : ' (no dia da meta)'}.`};
+        else st = {c:'warn', t:`Atrasado: no ritmo atual termina em ${fmtDate(f.eta)}, ${pl(d,'dia','dias')} depois da meta. Para cumprir, leia ${g.dailyNeed} pág/dia.`};
+      } else {
+        st = {c:'', t:`Sem leitura nos últimos 7 dias para comparar. Leia ${g.dailyNeed} pág/dia para cumprir a meta.`};
+      }
+      goalHtml = `<div class="goal">
+        <div class="goalhead"><span>Meta · até ${fmtDate(b.metaData)}</span><span class="gpill">${g.dl===1 ? 'último dia' : 'faltam '+pl(g.dl,'dia','dias')}</span></div>
+        <div class="goalhero">${hero}</div>
+        <div class="goalcmp">
+          <div><small>Necessário por dia</small><b>${g.dailyNeed} pág</b></div>
+          <div><small>Você lê por dia</small><b>${f.ppd7>0 ? f1(f.ppd7)+' pág' : '—'}</b></div>
+        </div>
+        <div class="gstat ${st.c}">${st.t}</div>
+      </div>`;
+    }
+    return `<div class="fcard">
+      <div onclick="openDetail('${b.id}')" style="cursor:pointer;">
+        <div class="tt">${esc(b.titulo)}</div>${b.autor?`<div class="au">${esc(b.autor)}</div>`:''}
+      </div>
+      <div class="progline" style="margin-top:12px;"><span class="pct">${pct}%</span><span>${b.paginaAtual} de ${f.total} páginas</span></div>
+      <div class="bar" style="margin-bottom:10px;"><div class="fill" style="width:${pct}%"></div></div>
+      <div class="kv"><span>Faltam</span><b>${f.left} páginas</b></div>
+      <div class="kv"><span>Seu ritmo</span><b>${f.minPerPage!==null ? f1(f.minPerPage)+' min/página'+(f.paceGeral?' (média geral)':'') : 'sem dados (meça uma vez)'}</b></div>
+      <div class="kv"><span>Tempo para terminar</span><b>${fmtMin(f.timeLeft)}</b></div>
+      ${f.goal ? '' : `<div class="kv"><span>Ritmo (últimos 7 dias)</span><b>${f.ppd7>0 ? f1(f.ppd7)+' pág/dia' : '—'}</b></div>
+      <div class="kv"><span>Termina em (ritmo atual)</span><b>${f.eta ? fmtDate(f.eta) : '—'}</b></div>`}
+      ${goalHtml}
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+        <button class="btn outline" style="height:42px;flex:1;font-size:14px;" onclick="promptGoal('${b.id}')">${b.metaData?'Alterar meta':'Definir meta'}</button>
+        <button class="btn" style="height:42px;flex:1;font-size:14px;" onclick="openDetail('${b.id}')">Abrir livro</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function promptGoal(id){
+  const b = books.find(x=>x.id===id); if(!b) return;
+  openSheet(`
+    <h3>Meta de leitura</h3>
+    <p>Até quando você quer terminar "${esc(b.titulo)}"?</p>
+    <div class="form" style="padding:0;">
+      <div class="field"><label>Terminar até</label><input type="date" id="goal-date" min="${todayStr()}" value="${b.metaData||''}"/></div>
+      <button class="btn block" onclick="saveGoal('${id}')">Salvar meta</button>
+      ${b.metaData ? `<button class="btn outline block" onclick="clearGoal('${id}')">Remover meta</button>` : ''}
+      <button class="btn outline block" onclick="closeSheet()">Cancelar</button>
+    </div>
+  `);
+}
+async function saveGoal(id){
+  const v = document.getElementById('goal-date').value;
+  if(!v){ toast('Escolha uma data.'); return; }
+  if(v < todayStr()){ toast('Escolha uma data de hoje em diante.'); return; }
+  const b = books.find(x=>x.id===id); b.metaData = v;
+  await persist(); closeSheet(); renderProgress();
+}
+async function clearGoal(id){
+  const b = books.find(x=>x.id===id); b.metaData = null;
+  await persist(); closeSheet(); renderProgress();
+}
+const FLAME = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
+function streakInfo(){
+  const today = todayStr();
+  const days = new Set();
+  books.forEach(b=>Object.entries(b.sessions||{}).forEach(([d,p])=>{ if(p>0 && d<=today) days.add(d); }));
+  const sorted = [...days].sort();
+  const doneToday = days.has(today);
+  let cur = 0, cursor = doneToday ? today : addDays(today,-1);   // today may still be pending; yesterday missed = streak lost
+  while(days.has(cursor)){ cur++; cursor = addDays(cursor,-1); }
+  let longest = 0, run = 0, prev = null;
+  sorted.forEach(d=>{ run = (prev && daysBetween(prev,d)===1) ? run+1 : 1; if(run>longest) longest = run; prev = d; });
+  return { current:cur, longest, doneToday, total:sorted.length };
+}
+function streakMessage(s){
+  const n = s.current;
+  let m;
+  if(n>0) m = n + (n===1 ? ' dia seguido' : ' dias seguidos') + (s.doneToday ? ' · hoje já registrado' : ' · registre páginas hoje para manter');
+  else m = 'Sem sequência · registre páginas hoje para ' + (s.total>0 ? 'recomeçar' : 'começar');
+  if(s.longest>n) m += ' · recorde ' + s.longest;
+  return m;
+}
+function renderStreakChip(){
+  const el = document.getElementById('streakChip'); if(!el) return;
+  const s = streakInfo();
+  el.className = 'streakpill' + (s.current>0 ? ' on' : '') + (s.current>0 && !s.doneToday ? ' pend' : '');
+  el.innerHTML = FLAME + '<span>' + s.current + '</span>';
+  el.setAttribute('aria-label', streakMessage(s));
+}
+function showStreak(){ toast(streakMessage(streakInfo())); }
+let lastDayChecked = todayStr();
+function checkNewDay(){
+  const t = todayStr();
+  if(t === lastDayChecked) return;
+  lastDayChecked = t;
+  if(document.getElementById('screen-home').classList.contains('active')) renderHome();
+  else if(document.getElementById('screen-stats').classList.contains('active')){ renderStats(); renderProgress(); }
+}
+setInterval(checkNewDay, 30000);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checkNewDay(); });
+function askDelete(){
+  const b = currentBook();
+  openSheet(`
+    <h3>Excluir livro?</h3>
+    <p>Esta ação não pode ser desfeita. "${esc(b.titulo)}" será removido da sua estante.</p>
+    <div class="form" style="padding:0;">
+      <button class="btn danger block" onclick="confirmDelete()">Sim, excluir</button>
+      <button class="btn outline block" onclick="closeSheet()">Cancelar</button>
+    </div>
+  `);
+}
+async function confirmDelete(){
+  books = books.filter(b=>b.id!==currentBookId);
+  await persist(); closeSheet(); go('home');
+}
+function openSheet(html){
+  document.getElementById('sheetContent').innerHTML = html;
+  document.getElementById('overlay').classList.remove('hidden');
+}
+function closeSheet(){
+  document.getElementById('overlay').classList.add('hidden');
+  try{
+    if(document.getElementById('screen-detail').classList.contains('active')) renderDetail();
+    else if(document.getElementById('screen-stats').classList.contains('active')) renderProgress();
+  }catch(e){}
+}
+
+/* ---------- stats ---------- */
+function renderStats(){
+  const allSessions = {};
+  books.forEach(b => Object.entries(b.sessions||{}).forEach(([d,p])=>{ allSessions[d] = (allSessions[d]||0)+p; }));
+  const dates = Object.keys(allSessions).sort();
+  const si = streakInfo(); const currentStreak = si.current, longestStreak = si.longest;
+  const year = new Date().getFullYear().toString();
+  const pagesThisYear = dates.filter(d=>d.startsWith(year)).reduce((a,d)=>a+allSessions[d],0);
+
+  document.getElementById('statsCards').innerHTML = `
+    <div class="stat2" style="border-color:var(--primary)"><div class="lab">Sequência atual</div><div class="val" style="color:var(--primary)">${currentStreak}</div></div>
+    <div class="stat2"><div class="lab">Maior sequência</div><div class="val">${longestStreak}</div></div>
+    <div class="stat2"><div class="lab">Dias lidos</div><div class="val">${dates.length}</div></div>
+    <div class="stat2"><div class="lab">Páginas em ${year}</div><div class="val">${pagesThisYear}</div></div>
+  `;
+  const days = [];
+  const today = new Date(); today.setHours(0,0,0,0);
+  for(let i=181;i>=0;i--){
+    const d = new Date(today); d.setDate(d.getDate()-i);
+    days.push(allSessions[ymd(d)]||0);
+  }
+  document.getElementById('heatmap').innerHTML = days.map(p=>{
+    let op = 0.15;
+    if(p>0) op = 0.3; if(p>=10) op=0.55; if(p>=30) op=0.8; if(p>=60) op=1;
+    const bg = p>0 ? `rgba(var(--primary-rgb),${op})` : 'var(--secondary)';
+    return `<div class="heatcell" style="background:${bg}"></div>`;
+  }).join('');
+}
+
+document.getElementById('overlay').addEventListener('click', e=>{ if(e.target.id==='overlay') closeSheet(); });
+
+(async function init(){
+  await loadTheme();
+  loadAll();
+  const t = readLocal('leitura:timer'); if(t && t.bookId) timer = t;
+  if(timer && !books.some(b=>b.id===timer.bookId)) timer = null;
+  setInterval(()=>{ const el = document.getElementById('timerDisplay'); if(el) el.textContent = fmtClock(timerElapsed()); }, 500);
+  if(normalizeOrder()) await persist();
+  activeTab = 'Lendo';
+  go('home');
+  try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
