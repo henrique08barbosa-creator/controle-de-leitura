@@ -1,5 +1,5 @@
 // Offline support. Change VERSION whenever a file of the app changes.
-const VERSION = 'leitura-v4';
+const VERSION = 'leitura-v5';
 const COVERS = 'capas-v1';   // kept across versions
 const FILES = ['./', 'manifest.webmanifest', 'icons/livro-180.png', 'icons/livro-192.png', 'icons/livro-512.png'];
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap';

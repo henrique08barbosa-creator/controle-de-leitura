@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>Controle de Leitura</title>
+<title>ViraPágina</title>
 <meta name="description" content="Acompanhe seus livros, ritmo, metas e sequência de leitura.">
-<meta name="theme-color" content="#F3EDE2">
+<meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Leitura">
+<meta name="apple-mobile-web-app-title" content="ViraPágina">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/livro-192.png">
 <link rel="apple-touch-icon" href="icons/livro-180.png">
@@ -17,10 +17,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --primary:#8C5A3C; --primary-rgb:140,90,60; --on-primary:#ffffff;
-    --bg:#F3EDE2; --card:#FBF8F2; --secondary:#E8DFD0; --border:#DDD2BF;
-    --fg:#2B2620; --muted:#7A6F60; --danger:#C0392B;
-    --shadow:0 1px 2px rgba(0,0,0,.04), 0 6px 18px -8px rgba(0,0,0,.12);
+    --primary:#FF6A1A; --primary-rgb:255,106,26; --on-primary:#120700;
+    --bg:#000000; --card:#121212; --secondary:#232323; --border:#2A2A2A;
+    --fg:#FFFFFF; --muted:#A0A0A0; --danger:#E5533D;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 18px -8px rgba(0,0,0,.5);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif;font-weight:400;font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s;}
@@ -53,7 +53,6 @@
   .cover{width:58px;height:84px;border-radius:4px 8px 8px 4px;flex-shrink:0;position:relative;display:flex;align-items:center;justify-content:center;box-shadow:2px 4px 10px -3px rgba(0,0,0,.35);overflow:hidden;}
   .cover::before{content:'';position:absolute;left:0;top:0;bottom:0;width:7px;background:rgba(0,0,0,.18);}
   .cover::after{content:'';position:absolute;left:7px;top:0;bottom:0;width:1px;background:rgba(255,255,255,.25);}
-  .cover span{font-family:'Manrope','Inter',system-ui,sans-serif;font-size:26px;font-weight:700;color:rgba(255,255,255,.92);margin-left:6px;}
   .bookbody{flex:1;min-width:0;display:flex;flex-direction:column;}
   .bookhead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
   .tt{font-family:'Manrope','Inter',system-ui,sans-serif;font-size:18px;font-weight:700;line-height:1.2;letter-spacing:-0.025em;}
@@ -160,25 +159,7 @@
   .logrow{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:9px 0;border-bottom:1px solid var(--border);color:var(--muted);}
   .logrow:last-child{border-bottom:none;}
   .fcard{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;box-shadow:var(--shadow);}
-  .kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid var(--border);font-size:14px;}
-  .kv span:first-child{color:var(--muted);}
-  .kv b{font-weight:600;text-align:right;}
-  .goalbox{margin-top:12px;background:rgba(var(--primary-rgb),.08);border-radius:14px;padding:12px 14px;font-size:14px;}
-  .goalbox .gl{font-size:12px;color:var(--muted);font-weight:500;margin-bottom:4px;}
   .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 100px);transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:120;max-width:90%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3);}
-  .goal{margin-top:14px;border:1px solid var(--border);border-radius:16px;padding:14px;background:rgba(var(--primary-rgb),.05);}
-  .goalhead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:600;}
-  .gpill{background:var(--secondary);color:var(--fg);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap;}
-  .goalhero{margin:10px 0 12px;font-size:18px;line-height:1.3;}
-  .goalhero b{font-family:'Manrope','Inter',sans-serif;font-weight:700;font-size:22px;color:var(--primary);}
-  .goalhero .gm{font-size:14px;color:var(--muted);font-weight:500;}
-  .goalcmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-  .goalcmp div{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;}
-  .goalcmp small{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-bottom:2px;}
-  .goalcmp b{font-size:16px;font-weight:700;}
-  .gstat{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.4;background:var(--secondary);color:var(--fg);}
-  .gstat.ok{background:rgba(var(--primary-rgb),.14);color:var(--primary);font-weight:600;}
-  .gstat.warn{background:rgba(192,57,43,.13);color:var(--danger);font-weight:600;}
   .streak{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 14px;background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);cursor:pointer;}
   .streak .ico{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--secondary);color:var(--muted);flex-shrink:0;}
   .streak.on .ico{background:rgba(var(--primary-rgb),.16);color:var(--primary);}
@@ -195,13 +176,29 @@
   .title{font-size:clamp(23px,7.2vw,30px);white-space:nowrap;}
   .headtop > div:first-child{min-width:0;}
   .headicons{gap:6px;}
+  .brand{display:flex;align-items:center;gap:10px;font-size:clamp(20px,6.4vw,28px);font-weight:800;letter-spacing:-0.035em;line-height:1.1;white-space:nowrap;}
+  .brand b{font-weight:800;color:var(--primary);}
+  .brand svg{width:1.45em;height:1em;flex:none;overflow:visible;}
+  .brand .pl{fill:var(--fg);stroke:var(--fg);stroke-width:20;stroke-linejoin:round;}
+  .brand .po{fill:var(--primary);stroke:var(--primary);stroke-width:20;stroke-linejoin:round;}
+  .brand .pm{fill:var(--fg);}
+  .brand .pr{transform-origin:256px 268px;}
+  .brand.turn .pr{animation:turnpage .7s cubic-bezier(.3,.7,.3,1);}
+  @keyframes turnpage{from{transform:scaleX(-1);}to{transform:scaleX(1);}}
+  @media (prefers-reduced-motion:reduce){.brand.turn .pr{animation:none;}}
+  .nowtop{display:flex;gap:14px;align-items:center;width:100%;background:none;color:inherit;padding:0;text-align:left;font-weight:400;}
+  .nowtop .cover{width:46px;height:67px;}
+  .nowtop .big{margin-left:auto;font-family:'Manrope','Inter',sans-serif;font-size:24px;font-weight:800;letter-spacing:-0.03em;}
+  .today{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);}
+  .today small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;}
+  .today b{font-family:'Manrope','Inter',sans-serif;font-size:17px;font-weight:700;}
+  .today .linkbtn{color:var(--primary);flex:none;}
   .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
   .cover::before,.cover::after{z-index:1;}
   .book .cover{align-self:center;}
   .results{display:grid;gap:8px;margin-top:8px;}
   .result{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px;color:var(--fg);}
   .result .cover{width:38px;height:56px;}
-  .result .cover span{font-size:18px;}
   .result b{display:block;font-size:14px;font-weight:600;line-height:1.25;}
   .result small{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:2px;}
   .picked{display:flex;gap:14px;align-items:center;}
@@ -216,8 +213,14 @@
     <div class="header">
       <div class="headtop">
         <div>
-          <h1 class="title">Minha Estante</h1>
-          <div class="subtitle">Sua leitura, em um só lugar</div>
+          <h1 class="brand" aria-label="ViraPágina">
+            <svg viewBox="68 138 376 258" aria-hidden="true">
+              <path class="pl" d="M238 376C202 346 148 334 88 338V160C148 154 202 166 238 196Z"/>
+              <g class="pr"><path class="po" d="M274 376C310 346 364 334 424 338V160C364 154 310 166 274 196Z"/><path class="pm" d="M336 156C350 152 366 150 380 149V272L358 251L336 272Z"/></g>
+            </svg>
+            <span aria-hidden="true">Vira<b>Página</b></span>
+          </h1>
+          <div class="subtitle">Minha estante</div>
         </div>
         <div class="headicons">
           <button class="streakpill" id="streakChip" onclick="showStreak()" aria-label="Dias seguidos"></button>
@@ -299,19 +302,19 @@
   <div class="screen" id="screen-stats">
     <div class="header" style="padding-bottom:4px;">
       <h1 class="title">Progresso</h1>
-      <div class="subtitle">Ritmo, previsões e metas de leitura</div>
+      <div class="subtitle">Sua atividade, metas e histórico</div>
     </div>
-    <div class="sectitle">Resumo</div>
-    <div class="stat2grid" id="progSummary"></div>
-    <div class="sectitle">Lendo agora</div>
-    <div id="progBooks" style="padding:0 22px;display:grid;gap:14px;"></div>
-    <div class="sectitle">Histórico</div>
-    <div class="stat2grid" id="statsCards"></div>
-    <div style="padding:24px 22px;">
-      <h3 style="font-size:20px;">Atividade de leitura</h3>
-      <div style="font-size:13px;color:var(--muted);margin-top:4px;">Últimos 6 meses</div>
+    <div class="sectitle">Atividade de leitura</div>
+    <div class="previewcard">
+      <div style="font-size:13px;color:var(--muted);">Últimos 6 meses</div>
       <div class="heat" id="heatmap"></div>
     </div>
+    <div class="sectitle">Lendo agora</div>
+    <div id="progBooks" style="padding:0 22px;display:grid;gap:12px;"></div>
+    <div class="sectitle">Resumo</div>
+    <div class="stat2grid" id="progSummary"></div>
+    <div class="sectitle">Histórico</div>
+    <div class="stat2grid" id="statsCards"></div>
   </div>
 
   <!-- SETTINGS -->
@@ -399,6 +402,7 @@ const BOOK_COLORS = ['#B5483A','#3F6B55','#5B52B8','#C9A24B','#2F8FA8','#8E3B5A'
 
 /* ---------- App themes ---------- */
 const THEMES = [
+  { id:'marca',  label:'ViraPágina', primary:'#FF6A1A', onPrimary:'#120700', bg:'#000000', card:'#121212', secondary:'#232323', border:'#2A2A2A', fg:'#FFFFFF', muted:'#A0A0A0', isLight:false },
   { id:'bege',   label:'Bege',   primary:'#8C5A3C', bg:'#F3EDE2', card:'#FBF8F2', secondary:'#E8DFD0', border:'#DDD2BF', fg:'#2B2620', muted:'#7A6F60', isLight:true },
   { id:'sepia',  label:'Sépia',  primary:'#9A5530', bg:'#EADFC8', card:'#F5ECD9', secondary:'#DDCEAE', border:'#D0BF9A', fg:'#3A2D1C', muted:'#85714F', isLight:true },
   { id:'salvia', label:'Sálvia', primary:'#5C7F5A', bg:'#EAEEE6', card:'#F5F8F1', secondary:'#DDE4D6', border:'#CFD8C6', fg:'#232A22', muted:'#6F7B6B', isLight:true },
@@ -532,7 +536,7 @@ function setVars(p){
   const root = document.documentElement.style;
   root.setProperty('--primary', p.primary);
   root.setProperty('--primary-rgb', `${r},${g},${b}`);
-  root.setProperty('--on-primary', relativeLuminance(p.primary) > 0.72 ? '#1c1b19' : '#ffffff');
+  root.setProperty('--on-primary', p.onPrimary || (relativeLuminance(p.primary) > 0.72 ? '#1c1b19' : '#ffffff'));
   root.setProperty('--bg', p.bg);
   root.setProperty('--card', p.card);
   root.setProperty('--secondary', p.secondary);
@@ -574,7 +578,14 @@ function persistTheme(){
   return Promise.resolve();
 }
 async function loadTheme(){
-  const saved = readLocal(THEME_KEY);
+  let saved = readLocal(THEME_KEY);
+  // once: whoever was still on the old default colors moves to the ViraPágina colors
+  try{
+    if(!localStorage.getItem('leitura:marca')){
+      localStorage.setItem('leitura:marca', '1');
+      if(saved && saved.id === 'bege'){ saved = null; localStorage.removeItem(THEME_KEY); }
+    }
+  }catch(e){}
   applyTheme(normalizeTheme(saved) || DEFAULT_THEME);
 }
 async function selectTheme(id){
@@ -656,7 +667,7 @@ window.addEventListener('storage', e=>{
 
 /* ---------- backup / restore ---------- */
 function buildBackup(){
-  return JSON.stringify({ app:'controle-de-leitura', version:1, exportedAt:new Date().toISOString(), theme:currentTheme, books }, null, 2);
+  return JSON.stringify({ app:'virapagina', version:2, exportedAt:new Date().toISOString(), theme:currentTheme, books }, null, 2);
 }
 function refreshBackupBox(){
   const box = document.getElementById('backupText');
@@ -665,7 +676,7 @@ function refreshBackupBox(){
   if(info) info.textContent = books.length + (books.length===1?' livro':' livros') + ' no app agora · versão ' + APP_VERSION;
 }
 async function downloadBackup(){
-  const name = 'backup-leitura-' + todayStr() + '.json';
+  const name = 'backup-virapagina-' + todayStr() + '.json';
   const blob = new Blob([buildBackup()], {type:'application/json'});
   // phones: the share sheet lets the person pick Files, Drive, e-mail...
   if(matchMedia('(pointer:coarse)').matches && navigator.canShare){
@@ -696,7 +707,8 @@ function restoreFromText(txt){
   askConfirm('Restaurar ' + data.books.length + ' livro(s)? Isso substitui os dados atuais.', 'Restaurar', async ()=>{
     books = data.books;
     normalizeOrder();
-    const t = normalizeTheme(data.theme);
+    const oldDefault = (data.version||1) < 2 && data.theme && data.theme.id === 'bege';
+    const t = oldDefault ? null : normalizeTheme(data.theme);
     if(t){ applyTheme(t); await persistTheme(); }
     await persist();
     renderSettings();
@@ -733,9 +745,8 @@ function go(screen){
 function coverHtml(b, big){
   const c1 = b.capaCor || '#8C5A3C';
   const c2 = adjustLightness(c1, -14);
-  const letter = (b.titulo||'?').trim().charAt(0).toUpperCase();
   const size = big ? 'width:96px;height:140px;' : '';
-  return `<div class="cover" style="${size}background:linear-gradient(145deg,${c1},${c2})"><span${big?' style="font-size:42px"':''}>${esc(letter)}</span>${coverImg(b.capa)}</div>`;
+  return `<div class="cover" style="${size}background:linear-gradient(145deg,${c1},${c2})">${coverImg(b.capa)}</div>`;
 }
 /* ---------- book catalog (Open Library) ---------- */
 function coverImg(id){
@@ -882,7 +893,7 @@ function renderHome(){
   }
   grid.innerHTML = list.map((b,idx)=>{
     const tot = b.totalPaginas || 0;
-    const pct = tot>0 ? Math.round((b.paginaAtual/tot)*100) : 0;
+    const pct = tot>0 ? Math.floor((b.paginaAtual/tot)*100) : 0;
     const rem = tot - b.paginaAtual;
     const badgeClass = b.status==='Lendo' ? 'lendo' : (b.status==='Já Li' ? 'jali' : '');
     let prog;
@@ -1022,7 +1033,7 @@ function renderDetail(){
     return;
   }
   const total = b.totalPaginas || 1;
-  const pct = Math.min(100, Math.round((b.paginaAtual/total)*100));
+  const pct = Math.min(100, Math.floor((b.paginaAtual/total)*100));
   const rem = total - b.paginaAtual;
   const r = 84, c = 2*Math.PI*r, off = c - (pct/100)*c;
   body.innerHTML = `
@@ -1339,29 +1350,14 @@ function globalPace(){
   books.forEach(b=>(b.leituras||[]).forEach(l=>{ secs += l.seg; pags += l.pag; }));
   return pags>0 ? secs/60/pags : null;
 }
-function bookForecast(b){
-  const total = b.totalPaginas || 0, left = Math.max(0, total - b.paginaAtual);
-  const own = paceOf(b);
-  const minPerPage = own!==null ? own : globalPace();
-  const paceGeral = own===null && minPerPage!==null;
-  const today = todayStr();
-  let p7 = 0;
-  for(let i=0;i<7;i++) p7 += (b.sessions||{})[addDays(today,-i)] || 0;
-  const ppd7 = p7/7;
-  const timeLeft = minPerPage!==null ? left*minPerPage : null;
-  let goal = null;
-  if(b.metaData){
-    const diff = daysBetween(today, b.metaData);
-    if(diff>=0){
-      const dl = diff+1, ppd = left/dl;
-      const pToday = (b.sessions||{})[today] || 0;
-      const dailyNeed = Math.max(1, Math.ceil((left + pToday)/dl));   // target per day, measured from the start of today
-      const todayLeft = Math.max(0, dailyNeed - pToday);
-      goal = { dl, ppd, dailyNeed, todayLeft, mpd: minPerPage!==null ? ppd*minPerPage : null, overdue:false };
-    } else goal = { overdue:true };
-  }
-  const eta = (ppd7>0 && left>0) ? addDays(today, Math.ceil(left/ppd7)) : null;
-  return { total, left, minPerPage, paceGeral, ppd7, timeLeft, goal, eta };
+function goalOf(b){
+  if(!b.metaData) return null;
+  const today = todayStr(), diff = daysBetween(today, b.metaData);
+  if(diff < 0) return { overdue:true };
+  const days = diff + 1, left = Math.max(0, b.totalPaginas - b.paginaAtual);
+  const readToday = Math.max(0, (b.sessions||{})[today] || 0);
+  const perDay = Math.max(1, Math.ceil((left + readToday)/days));   // measured from the start of today
+  return { days, todayLeft: Math.min(left, Math.max(0, perDay - readToday)) };
 }
 function renderProgress(){
   const today = todayStr();
@@ -1379,59 +1375,28 @@ function renderProgress(){
   const reading = books.filter(b=>b.status==='Lendo' && b.totalPaginas).sort((a,b)=>(b.ordem||0)-(a.ordem||0));
   const box = document.getElementById('progBooks');
   if(!reading.length){
-    box.innerHTML = `<div class="hint">Nenhum livro em leitura com total de páginas. Inicie um livro na aba Estante para ver previsões e metas.</div>`;
+    box.innerHTML = `<div class="hint">Nenhum livro em leitura com total de páginas. Comece um livro na aba Estante para ele aparecer aqui.</div>`;
     return;
   }
+  const pl = (n,one,many)=> n+' '+(n===1?one:many);
   box.innerHTML = reading.map(b=>{
-    const f = bookForecast(b);
-    const pct = Math.min(100, Math.round((b.paginaAtual/f.total)*100));
-    const pl = (n,s,p)=> n+' '+(n===1?s:p);
-    let goalHtml = '';
-    if(f.goal && f.goal.overdue){
-      goalHtml = `<div class="goal"><div class="goalhead"><span>Meta · até ${fmtDate(b.metaData)}</span><span class="gpill">Vencida</span></div>
-        <div class="gstat warn">A data da meta já passou. Defina uma nova data para recalcular.</div></div>`;
-    } else if(f.goal){
-      const g = f.goal;
-      const todayMin = f.minPerPage!==null ? g.todayLeft*f.minPerPage : null;
-      const hero = g.todayLeft>0
-        ? `Hoje: leia <b>${pl(g.todayLeft,'página','páginas')}</b>${todayMin!==null ? ` <span class="gm">(~${fmtMin(todayMin)})</span>` : ''}`
-        : `<b>Meta de hoje cumprida</b>`;
-      let st;
-      if(g.todayLeft===0){
-        st = {c:'ok', t:`Mantendo ${g.dailyNeed} pág/dia, você termina até ${fmtDate(b.metaData)}.`};
-      } else if(f.ppd7>0 && f.eta){
-        const d = daysBetween(b.metaData, f.eta);
-        if(d<=0) st = {c:'ok', t:`No ritmo: termina em ${fmtDate(f.eta)}${d<0 ? ` (${pl(-d,'dia','dias')} antes da meta)` : ' (no dia da meta)'}.`};
-        else st = {c:'warn', t:`Atrasado: no ritmo atual termina em ${fmtDate(f.eta)}, ${pl(d,'dia','dias')} depois da meta. Para cumprir, leia ${g.dailyNeed} pág/dia.`};
-      } else {
-        st = {c:'', t:`Sem leitura nos últimos 7 dias para comparar. Leia ${g.dailyNeed} pág/dia para cumprir a meta.`};
-      }
-      goalHtml = `<div class="goal">
-        <div class="goalhead"><span>Meta · até ${fmtDate(b.metaData)}</span><span class="gpill">${g.dl===1 ? 'último dia' : 'faltam '+pl(g.dl,'dia','dias')}</span></div>
-        <div class="goalhero">${hero}</div>
-        <div class="goalcmp">
-          <div><small>Necessário por dia</small><b>${g.dailyNeed} pág</b></div>
-          <div><small>Você lê por dia</small><b>${f.ppd7>0 ? f1(f.ppd7)+' pág' : '—'}</b></div>
-        </div>
-        <div class="gstat ${st.c}">${st.t}</div>
-      </div>`;
-    }
+    const pct = Math.min(100, Math.floor((b.paginaAtual/b.totalPaginas)*100));
+    const left = Math.max(0, b.totalPaginas - b.paginaAtual);
+    const g = goalOf(b);
+    const line = !g ? ['Sem meta', 'Defina até quando quer terminar']
+      : g.overdue ? ['Meta encerrada', 'Era até ' + fmtDate(b.metaData)]
+      : [g.todayLeft>0 ? 'Hoje: ' + pl(g.todayLeft,'página','páginas') : 'Meta de hoje cumprida',
+         'Até ' + fmtDate(b.metaData) + ' · ' + (g.days===1 ? 'último dia' : pl(g.days,'dia','dias'))];
     return `<div class="fcard">
-      <div onclick="openDetail('${b.id}')" style="cursor:pointer;">
-        <div class="tt">${esc(b.titulo)}</div>${b.autor?`<div class="au">${esc(b.autor)}</div>`:''}
-      </div>
-      <div class="progline" style="margin-top:12px;"><span class="pct">${pct}%</span><span>${b.paginaAtual} de ${f.total} páginas</span></div>
-      <div class="bar" style="margin-bottom:10px;"><div class="fill" style="width:${pct}%"></div></div>
-      <div class="kv"><span>Faltam</span><b>${f.left} páginas</b></div>
-      <div class="kv"><span>Seu ritmo</span><b>${f.minPerPage!==null ? f1(f.minPerPage)+' min/página'+(f.paceGeral?' (média geral)':'') : 'sem dados (meça uma vez)'}</b></div>
-      <div class="kv"><span>Tempo para terminar</span><b>${fmtMin(f.timeLeft)}</b></div>
-      ${f.goal ? '' : `<div class="kv"><span>Ritmo (últimos 7 dias)</span><b>${f.ppd7>0 ? f1(f.ppd7)+' pág/dia' : '—'}</b></div>
-      <div class="kv"><span>Termina em (ritmo atual)</span><b>${f.eta ? fmtDate(f.eta) : '—'}</b></div>`}
-      ${goalHtml}
-      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-        <button class="btn outline" style="height:42px;flex:1;font-size:14px;" onclick="promptGoal('${b.id}')">${b.metaData?'Alterar meta':'Definir meta'}</button>
-        <button class="btn" style="height:42px;flex:1;font-size:14px;" onclick="openDetail('${b.id}')">Abrir livro</button>
-      </div>
+      <button class="nowtop" onclick="openDetail('${b.id}')">
+        ${coverHtml(b)}
+        <span style="min-width:0"><span class="tt" style="display:block">${esc(b.titulo)}</span>${b.autor?`<span class="au" style="display:block">${esc(b.autor)}</span>`:''}</span>
+        <span class="big">${pct}%</span>
+      </button>
+      <div class="bar" style="margin:14px 0 8px;"><div class="fill" style="width:${pct}%"></div></div>
+      <div class="progline" style="margin:0;"><span>Página ${b.paginaAtual} de ${b.totalPaginas}</span><span>${left===1?'Falta 1':'Faltam '+left}</span></div>
+      <div class="today"><div><b>${line[0]}</b><small>${line[1]}</small></div>
+        <button class="linkbtn" onclick="promptGoal('${b.id}')">${g ? 'Alterar' : 'Definir meta'}</button></div>
     </div>`;
   }).join('');
 }
@@ -1570,6 +1535,7 @@ document.getElementById('overlay').addEventListener('click', e=>{ if(e.target.id
   if(normalizeOrder()) await persist();
   activeTab = 'Lendo';
   go('home');
+  document.querySelector('.brand').classList.add('turn');
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
