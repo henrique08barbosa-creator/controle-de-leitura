@@ -1,5 +1,6 @@
 // Offline support. Change VERSION whenever a file of the app changes.
-const VERSION = 'leitura-v3';
+const VERSION = 'leitura-v4';
+const COVERS = 'capas-v1';   // kept across versions
 const FILES = ['./', 'manifest.webmanifest', 'icons/livro-180.png', 'icons/livro-192.png', 'icons/livro-512.png'];
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap';
 
@@ -26,6 +27,17 @@ self.addEventListener('activate', e=>e.waitUntil((async ()=>{
 })()));
 self.addEventListener('fetch', e=>{
   if(e.request.method !== 'GET') return;
+  if(e.request.url.startsWith('https://covers.openlibrary.org/')){
+    e.respondWith((async ()=>{
+      const covers = await caches.open(COVERS);
+      const hit = await covers.match(e.request.url);
+      if(hit) return hit;
+      const res = await fetch(e.request);
+      if(res.ok) e.waitUntil(covers.put(e.request.url, res.clone()).catch(()=>{}));
+      return res;
+    })());
+    return;
+  }
   e.respondWith((async ()=>{
     const cache = await caches.open(VERSION);
     const hit = await cache.match(e.request.mode === 'navigate' ? './' : e.request, {ignoreVary:true});

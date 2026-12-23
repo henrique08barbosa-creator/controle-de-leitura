@@ -195,6 +195,17 @@
   .title{font-size:clamp(23px,7.2vw,30px);white-space:nowrap;}
   .headtop > div:first-child{min-width:0;}
   .headicons{gap:6px;}
+  .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  .cover::before,.cover::after{z-index:1;}
+  .book .cover{align-self:center;}
+  .results{display:grid;gap:8px;margin-top:8px;}
+  .result{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px;color:var(--fg);}
+  .result .cover{width:38px;height:56px;}
+  .result .cover span{font-size:18px;}
+  .result b{display:block;font-size:14px;font-weight:600;line-height:1.25;}
+  .result small{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:2px;}
+  .picked{display:flex;gap:14px;align-items:center;}
+  .toast button{background:transparent;color:inherit;text-decoration:underline;font-size:14px;font-weight:700;padding:6px 0 6px 14px;}
 </style>
 </head>
 <body>
@@ -251,12 +262,14 @@
       </div>
       <div class="field">
         <label>Título</label>
-        <input id="nb-titulo" placeholder="O nome do vento..." />
+        <input id="nb-titulo" placeholder="O nome do vento..." autocomplete="off" oninput="queueSearch(this.value,'nb-results','pickNew',600)" />
+        <div class="results" id="nb-results"></div>
       </div>
       <div class="field">
         <label>Autor (opcional)</label>
         <input id="nb-autor" placeholder="Patrick Rothfuss" />
       </div>
+      <div id="nb-picked"></div>
       <div id="nb-pagefields" class="row2"></div>
       <div id="nb-hint"></div>
       <div>
@@ -274,6 +287,7 @@
       <div style="display:flex;gap:8px;"><button class="iconbtn" onclick="promptEdit()" aria-label="Editar"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><button class="iconbtn" onclick="askDelete()" aria-label="Excluir" style="color:var(--danger);"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div>
     </div>
     <div class="detail-hero">
+      <button id="d-capa" onclick="promptCover()" aria-label="Trocar capa" style="display:block;margin:0 auto 14px;background:none;padding:0;"></button>
       <div class="badge" id="d-badge" style="display:inline-block;"></div>
       <h1 id="d-titulo"></h1>
       <div class="dau" id="d-autor"></div>
@@ -327,6 +341,13 @@
       </div>
       <div class="bar" style="margin-top:12px;"><div class="fill" style="width:64%"></div></div>
       <div style="margin-top:8px;font-size:13px;color:var(--muted);">64% concluído</div>
+    </div>
+
+    <div class="sectitle">Capas dos livros</div>
+    <div class="previewcard">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Procura no catálogo Open Library a capa dos livros que ainda não têm. Os títulos e autores são enviados para a busca.</div>
+      <button class="btn outline block" onclick="fillCovers()">Buscar capas que faltam</button>
+      <div id="coverMsg" style="font-size:13px;color:var(--primary);margin-top:10px;"></div>
     </div>
 
     <div class="sectitle">Salvamento e backup</div>
@@ -432,11 +453,17 @@ function fmtClock(ms){
 }
 function f1(n){ return (Math.round(n*10)/10).toFixed(1).replace('.',','); }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
-function toast(msg){
+function toast(msg, action, fn){
   let el = document.getElementById('toast');
   if(!el){ el = document.createElement('div'); el.id='toast'; el.className='toast'; document.body.appendChild(el); }
   el.textContent = msg; el.style.display = 'block';
-  clearTimeout(toast._t); toast._t = setTimeout(()=>{ el.style.display='none'; }, 3200);
+  if(action){
+    const bt = document.createElement('button');
+    bt.textContent = action;
+    bt.onclick = ()=>{ el.style.display = 'none'; fn(); };
+    el.appendChild(bt);
+  }
+  clearTimeout(toast._t); toast._t = setTimeout(()=>{ el.style.display='none'; }, action ? 8000 : 3200);
 }
 let pendingConfirm = null;
 function askConfirm(msg, yesLabel, fn){
@@ -687,6 +714,7 @@ function restoreFromFile(ev){
 
 /* ---------- navigation ---------- */
 function go(screen){
+  cancelSearch();
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById('screen-'+screen).classList.add('active');
   document.getElementById('fabAdd').style.display = screen === 'home' ? 'flex' : 'none';
@@ -707,7 +735,122 @@ function coverHtml(b, big){
   const c2 = adjustLightness(c1, -14);
   const letter = (b.titulo||'?').trim().charAt(0).toUpperCase();
   const size = big ? 'width:96px;height:140px;' : '';
-  return `<div class="cover" style="${size}background:linear-gradient(145deg,${c1},${c2})"><span${big?' style="font-size:42px"':''}>${esc(letter)}</span></div>`;
+  return `<div class="cover" style="${size}background:linear-gradient(145deg,${c1},${c2})"><span${big?' style="font-size:42px"':''}>${esc(letter)}</span>${coverImg(b.capa)}</div>`;
+}
+/* ---------- book catalog (Open Library) ---------- */
+function coverImg(id){
+  return /^\d+$/.test(String(id||'')) ? `<img crossorigin="anonymous" loading="lazy" alt="" src="https://covers.openlibrary.org/b/id/${id}-M.jpg?default=false" onerror="this.remove()">` : '';
+}
+async function searchCatalog(q, signal){
+  const fields = 'key,title,author_name,cover_i,number_of_pages_median,editions,editions.key,editions.title,editions.cover_i,editions.language';
+  const res = await fetch('https://openlibrary.org/search.json?lang=pt&limit=8&fields=' + fields + '&q=' + encodeURIComponent(q), {signal});
+  if(!res.ok) throw new Error('catalogo');
+  const data = await res.json();
+  const words = plain(q).split(' ');
+  const list = (data.docs||[]).map(d=>{
+    const ed = (d.editions && d.editions.docs && d.editions.docs[0]) || {};
+    return { titulo:String(ed.title||d.title||'').trim(), autor:String((d.author_name||[])[0]||''),
+      capa: Number(ed.cover_i||d.cover_i)||null, paginas: Number(d.number_of_pages_median)||null };
+  }).filter(r=>r.titulo);
+  // keep the results that share the most words with what was typed; covers first on a tie
+  list.forEach(r=>{ const have = plain(r.titulo+' '+r.autor).split(' '); r.score = words.filter(w=>have.some(h=>h.startsWith(w))).length; });
+  const best = Math.max(0, ...list.map(r=>r.score));
+  return list.filter(r=>r.score >= best*0.6).sort((a,b)=>b.score-a.score || (b.capa?1:0)-(a.capa?1:0)).slice(0,5);
+}
+let results = [], searchTimer = null, searchCtl = null;
+function cancelSearch(){ clearTimeout(searchTimer); if(searchCtl) searchCtl.abort(); searchCtl = null; }
+function queueSearch(q, boxId, pickFn, wait){
+  cancelSearch();
+  const box = document.getElementById(boxId);
+  q = q.trim();
+  if(q.length < 3){ box.innerHTML = ''; return; }
+  const ctl = searchCtl = new AbortController();
+  searchTimer = setTimeout(async ()=>{
+    const limit = setTimeout(()=>ctl.abort('tempo'), 12000);
+    box.innerHTML = '<div class="hint">Buscando no catálogo…</div>';
+    let html;
+    try{
+      const found = await searchCatalog(q, ctl.signal);
+      if(searchCtl !== ctl) return;
+      results = found;
+      html = found.length ? found.map((r,i)=>`<button type="button" class="result" onclick="${pickFn}(${i})">
+        ${coverHtml({titulo:r.titulo, capa:r.capa})}<span style="min-width:0"><b>${esc(r.titulo)}</b><small>${[esc(r.autor), r.paginas?`~${r.paginas} pág.`:''].filter(Boolean).join(' · ')}</small></span></button>`).join('')
+        : '<div class="hint">Nada encontrado no catálogo. Você pode preencher à mão.</div>';
+    }catch(e){
+      if(searchCtl !== ctl) return;
+      html = '<div class="hint">Catálogo indisponível agora. Você pode preencher à mão.</div>';
+    }finally{ clearTimeout(limit); }
+    box.innerHTML = html;
+  }, wait);
+}
+let picked = null;   // catalog book chosen on the "new book" screen
+function pickNew(i){
+  cancelSearch();
+  picked = results[i];
+  document.getElementById('nb-titulo').value = picked.titulo;
+  document.getElementById('nb-autor').value = picked.autor;
+  document.getElementById('nb-results').innerHTML = '';
+  renderPicked(); renderNewBookFields();
+}
+function dropPicked(){ picked = null; renderPicked(); renderNewBookFields(); }
+function renderPicked(){
+  document.getElementById('nb-picked').innerHTML = picked && picked.capa
+    ? `<div class="picked">${coverHtml(picked)}<button type="button" class="linkbtn" onclick="dropPicked()">Remover capa</button></div>` : '';
+}
+function promptCover(){
+  const b = currentBook();
+  openSheet(`
+    <h3>Capa do livro</h3>
+    <p>Escolha a capa certa. Só a capa muda, o resto fica como está.</p>
+    <div class="form" style="padding:0;">
+      <div class="field"><label>Buscar por título ou autor</label><input id="cv-q" value="${esc(b.titulo+(b.autor?' '+b.autor:''))}" oninput="queueSearch(this.value,'cv-results','pickCover',600)"/>
+      <div class="results" id="cv-results"></div></div>
+      ${b.capa?'<button class="btn outline block" onclick="setCover(null)">Remover capa</button>':''}
+      <button class="btn outline block" onclick="closeSheet()">Cancelar</button>
+    </div>`);
+  queueSearch(document.getElementById('cv-q').value, 'cv-results', 'pickCover', 0);
+}
+function pickCover(i){
+  if(!results[i].capa){ toast('Esse resultado não tem capa.'); return; }
+  setCover(results[i].capa);
+}
+async function setCover(id){ currentBook().capa = id; await persist(); closeSheet(); }
+function plain(t){ return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(); }
+let fillingCovers = false;
+async function fillCovers(){
+  if(fillingCovers) return;
+  const ids = books.filter(b=>!b.capa).map(b=>b.id);
+  if(!ids.length){ setCoverMsg('Todos os seus livros já têm capa.'); return; }
+  fillingCovers = true;
+  let ok = 0, failed = 0;
+  for(let i=0;i<ids.length;i++){
+    setCoverMsg(`Buscando capas… ${i+1} de ${ids.length}`);
+    const b = books.find(x=>x.id===ids[i]); if(!b) continue;
+    try{
+      const found = await searchCatalog(b.titulo + (b.autor?' '+b.autor:''), AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined);
+      const hit = found.find(r=>r.capa && plain(r.titulo)===plain(b.titulo));   // only an exact title, never a guess
+      const now = books.find(x=>x.id===ids[i]);
+      if(hit && now && !now.capa){ now.capa = hit.capa; ok++; await persist(); }
+    }catch(e){ failed++; }
+    await new Promise(r=>setTimeout(r,400));
+  }
+  fillingCovers = false;
+  setCoverMsg(`${ok} de ${ids.length} capas encontradas.` + (failed ? ' Alguns livros falharam por conexão, tente de novo.' : ok<ids.length ? ' Para os outros, abra o livro e toque na capa.' : ''));
+}
+function setCoverMsg(t){ const m = document.getElementById('coverMsg'); if(m) m.textContent = t; }
+
+/* ---------- undo ---------- */
+function snapshotBook(b){
+  const copy = JSON.stringify(b), t = timer && timer.bookId===b.id ? JSON.stringify(timer) : null;
+  return async ()=>{
+    const old = JSON.parse(copy), i = books.findIndex(x=>x.id===old.id);
+    if(i<0) books.push(old); else books[i] = old;
+    if(t && !timer){ timer = JSON.parse(t); saveTimer(); }
+    await persist();
+    if(document.getElementById('screen-detail').classList.contains('active')) renderDetail();
+    else if(document.getElementById('screen-stats').classList.contains('active')){ renderStats(); renderProgress(); }
+    else if(document.getElementById('screen-home').classList.contains('active')) renderHome();
+  };
 }
 function renderHome(){
   renderStreakChip();
@@ -757,6 +900,7 @@ function renderHome(){
     }
     const clk = reorderMode ? '' : `openDetail('${b.id}')`;
     return `<div class="book" style="--accent:${b.capaCor||'var(--primary)'}" onclick="${clk}">
+      ${coverHtml(b)}
       <div class="bookbody">
         <div class="bookhead">
           <div style="min-width:0"><div class="tt">${esc(b.titulo)}</div>${b.autor?`<div class="au">${esc(b.autor)}</div>`:''}</div>
@@ -776,6 +920,8 @@ function openNewBook(){
   document.getElementById('nb-status').value = defaultStatus;
   document.getElementById('nb-titulo').value = '';
   document.getElementById('nb-autor').value = '';
+  document.getElementById('nb-results').innerHTML = '';
+  picked = null; renderPicked();
   selectedBookColor = BOOK_COLORS[Math.floor(Math.random()*BOOK_COLORS.length)];
   document.getElementById('nb-swatches').innerHTML = BOOK_COLORS.map(c=>
     `<div class="swatch ${c===selectedBookColor?'sel':''}" style="background:${c}" onclick="pickBookColor('${c}',this)"></div>`
@@ -796,10 +942,10 @@ function renderNewBookFields(){
     hintEl.innerHTML = `<div class="hint">Você poderá informar o número de páginas quando começar a ler.</div>`;
   } else {
     fieldsEl.innerHTML = `
-      <div class="field"><label>Total de páginas</label><input type="number" id="nb-total" placeholder="352" min="1" /></div>
+      <div class="field"><label>Total de páginas</label><input type="number" id="nb-total" placeholder="352" min="1" value="${picked&&picked.paginas||''}" /></div>
       <div class="field"><label>Página atual</label><input type="number" id="nb-atual" placeholder="0" min="0" ${status==='Já Li'?'disabled':''} /></div>
     `;
-    hintEl.innerHTML = '';
+    hintEl.innerHTML = picked && picked.paginas ? '<div class="hint">O total de páginas é aproximado e varia por edição. Confira com o seu livro.</div>' : '';
   }
 }
 async function saveNewBook(){
@@ -815,7 +961,8 @@ async function saveNewBook(){
     else { paginaAtual = parseInt(document.getElementById('nb-atual').value,10) || 0; dataInicio = todayStr(); }
     if(paginaAtual > totalPaginas) paginaAtual = totalPaginas;
   }
-  books.push({ id: uid(), ordem: topOrder(), titulo, autor, totalPaginas, paginaAtual, status, capaCor: selectedBookColor,
+  books.push({ id: uid(), ordem: topOrder(), titulo, autor, totalPaginas, paginaAtual, status, capaCor: selectedBookColor, capa: picked ? picked.capa : null,
+    paginasEstimadas: !!(picked && picked.paginas && totalPaginas===picked.paginas),
     dataInicio, dataConclusao, createdAt: Date.now(), sessions: {} });
   activeTab = status;
   await persist();
@@ -832,6 +979,8 @@ function renderDetail(){
   const badgeClass = b.status==='Lendo' ? 'lendo' : (b.status==='Já Li' ? 'jali' : '');
   document.getElementById('d-badge').className = 'badge '+badgeClass;
   document.getElementById('d-badge').textContent = b.status;
+  const capaKey = [b.id,b.capa,b.titulo,b.capaCor].join('|'), capaEl = document.getElementById('d-capa');
+  if(capaEl.dataset.k !== capaKey){ capaEl.innerHTML = coverHtml(b, true); capaEl.dataset.k = capaKey; }
   document.getElementById('d-titulo').textContent = b.titulo;
   document.getElementById('d-autor').textContent = b.autor || '';
   const body = document.getElementById('d-body');
@@ -905,6 +1054,7 @@ async function updateProgress(newPage){
   const total = b.totalPaginas || 0;
   let np = Math.max(0, Math.min(total, newPage));
   const inc = np - b.paginaAtual;
+  if(inc < 0) toast(np===0 ? 'Leitura reiniciada' : 'Página alterada', 'Desfazer', snapshotBook(b));
   b.paginaAtual = np;
   if(inc > 0){
     const day = todayStr();
@@ -924,6 +1074,7 @@ function advance(n){ updateProgress(currentBook().paginaAtual + n); }
 function setPage(v){ updateProgress(parseInt(v,10)||0); }
 async function rereadBook(){
   const b = currentBook();
+  toast('Livro voltou para Lendo', 'Desfazer', snapshotBook(b));
   b.paginaAtual = 0; b.status = 'Lendo'; b.dataInicio = todayStr(); b.dataConclusao = null; b.concluidoEm = null;
   await persist(); renderDetail();
 }
@@ -1351,7 +1502,7 @@ function askDelete(){
   const b = currentBook();
   openSheet(`
     <h3>Excluir livro?</h3>
-    <p>Esta ação não pode ser desfeita. "${esc(b.titulo)}" será removido da sua estante.</p>
+    <p>"${esc(b.titulo)}" será removido da sua estante, com todo o histórico de leitura.</p>
     <div class="form" style="padding:0;">
       <button class="btn danger block" onclick="confirmDelete()">Sim, excluir</button>
       <button class="btn outline block" onclick="closeSheet()">Cancelar</button>
@@ -1359,6 +1510,10 @@ function askDelete(){
   `);
 }
 async function confirmDelete(){
+  const gone = currentBook();
+  if(!gone){ closeSheet(); go('home'); return; }
+  toast('Livro excluído', 'Desfazer', snapshotBook(gone));
+  if(timer && timer.bookId===gone.id){ timer = null; saveTimer(); }
   books = books.filter(b=>b.id!==currentBookId);
   await persist(); closeSheet(); go('home');
 }
@@ -1367,6 +1522,7 @@ function openSheet(html){
   document.getElementById('overlay').classList.remove('hidden');
 }
 function closeSheet(){
+  cancelSearch();
   document.getElementById('overlay').classList.add('hidden');
   try{
     if(document.getElementById('screen-detail').classList.contains('active')) renderDetail();
