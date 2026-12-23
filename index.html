@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --primary:#FF6A1A; --primary-rgb:255,106,26; --on-primary:#120700;
+    --primary:#FF6A1A; --primary-rgb:255,106,26; --on-primary:#120700; --brand:#FF6A1A;
     --bg:#000000; --card:#121212; --secondary:#232323; --border:#2A2A2A;
     --fg:#FFFFFF; --muted:#A0A0A0; --danger:#E5533D;
     --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 18px -8px rgba(0,0,0,.5);
@@ -177,11 +177,17 @@
   .headtop > div:first-child{min-width:0;}
   .headicons{gap:6px;}
   .brand{display:flex;align-items:center;gap:10px;font-size:clamp(20px,6.4vw,28px);font-weight:800;letter-spacing:-0.035em;line-height:1.1;white-space:nowrap;}
-  .brand b{font-weight:800;color:var(--primary);}
+  .brand span,.brand b{transition:color .5s;}
+  .brand b{font-weight:800;color:var(--brand);}
   .brand svg{width:1.45em;height:1em;flex:none;overflow:visible;}
+  .brand path{transition:fill .5s,stroke .5s;}
   .brand .pl{fill:var(--fg);stroke:var(--fg);stroke-width:20;stroke-linejoin:round;}
-  .brand .po{fill:var(--primary);stroke:var(--primary);stroke-width:20;stroke-linejoin:round;}
+  .brand .po{fill:var(--brand);stroke:var(--brand);stroke-width:20;stroke-linejoin:round;}
   .brand .pm{fill:var(--fg);}
+  .brand.alt span,.brand.alt .pm{color:var(--brand);fill:var(--brand);}
+  .brand.alt b{color:var(--fg);}
+  .brand.alt .pl{fill:var(--brand);stroke:var(--brand);}
+  .brand.alt .po{fill:var(--fg);stroke:var(--fg);}
   .brand .pr{transform-origin:256px 268px;}
   .brand.turn .pr{animation:turnpage .7s cubic-bezier(.3,.7,.3,1);}
   @keyframes turnpage{from{transform:scaleX(-1);}to{transform:scaleX(1);}}
@@ -301,8 +307,8 @@
   <!-- PROGRESS -->
   <div class="screen" id="screen-stats">
     <div class="header" style="padding-bottom:4px;">
-      <h1 class="title">Progresso</h1>
-      <div class="subtitle">Sua atividade, metas e histórico</div>
+      <h1 class="brand alt" aria-label="ViraPágina"></h1>
+      <div class="subtitle">Progresso</div>
     </div>
     <div class="sectitle">Atividade de leitura</div>
     <div class="previewcard">
@@ -403,15 +409,15 @@ const BOOK_COLORS = ['#B5483A','#3F6B55','#5B52B8','#C9A24B','#2F8FA8','#8E3B5A'
 /* ---------- App themes ---------- */
 const THEMES = [
   { id:'marca',  label:'ViraPágina', primary:'#FF6A1A', onPrimary:'#120700', bg:'#000000', card:'#121212', secondary:'#232323', border:'#2A2A2A', fg:'#FFFFFF', muted:'#A0A0A0', isLight:false },
-  { id:'bege',   label:'Bege',   primary:'#8C5A3C', bg:'#F3EDE2', card:'#FBF8F2', secondary:'#E8DFD0', border:'#DDD2BF', fg:'#2B2620', muted:'#7A6F60', isLight:true },
-  { id:'sepia',  label:'Sépia',  primary:'#9A5530', bg:'#EADFC8', card:'#F5ECD9', secondary:'#DDCEAE', border:'#D0BF9A', fg:'#3A2D1C', muted:'#85714F', isLight:true },
-  { id:'salvia', label:'Sálvia', primary:'#5C7F5A', bg:'#EAEEE6', card:'#F5F8F1', secondary:'#DDE4D6', border:'#CFD8C6', fg:'#232A22', muted:'#6F7B6B', isLight:true },
+  { id:'bege',   label:'Bege',   primary:'#8C5A3C', brand:'#E0561B', bg:'#F3EDE2', card:'#FBF8F2', secondary:'#E8DFD0', border:'#DDD2BF', fg:'#2B2620', muted:'#7A6F60', isLight:true },
+  { id:'sepia',  label:'Sépia',  primary:'#9A5530', brand:'#C8420A', bg:'#EADFC8', card:'#F5ECD9', secondary:'#DDCEAE', border:'#D0BF9A', fg:'#3A2D1C', muted:'#85714F', isLight:true },
+  { id:'salvia', label:'Sálvia', primary:'#5C7F5A', brand:'#23893A', bg:'#EAEEE6', card:'#F5F8F1', secondary:'#DDE4D6', border:'#CFD8C6', fg:'#232A22', muted:'#6F7B6B', isLight:true },
   { id:'claro',  label:'Claro',  primary:'#D9622B', bg:'#F7F6F3', card:'#FFFFFF', secondary:'#EEECE7', border:'#E3E0D8', fg:'#1C1B19', muted:'#77746C', isLight:true },
   { id:'escuro', label:'Escuro', primary:'#E8803A', bg:'#121110', card:'#1B1A18', secondary:'#262421', border:'#2E2B27', fg:'#F2EFE9', muted:'#9B958A', isLight:false },
   { id:'azul',   label:'Azul',   primary:'#5B9BF5', bg:'#0E1420', card:'#151C2B', secondary:'#1E2740', border:'#26314A', fg:'#EAF0FA', muted:'#8D9AB5', isLight:false },
-  { id:'verde',  label:'Verde',  primary:'#4CB07A', bg:'#0F1712', card:'#16211A', secondary:'#1E2D24', border:'#263A2D', fg:'#E9F3EC', muted:'#8AA394', isLight:false },
+  { id:'verde',  label:'Verde',  primary:'#4CB07A', brand:'#12D969', bg:'#0F1712', card:'#16211A', secondary:'#1E2D24', border:'#263A2D', fg:'#E9F3EC', muted:'#8AA394', isLight:false },
   { id:'roxo',   label:'Roxo',   primary:'#A78BFA', bg:'#15101F', card:'#1D1730', secondary:'#281F42', border:'#33295A', fg:'#EFEAFB', muted:'#9A90B8', isLight:false },
-  { id:'rosa',   label:'Rosa',   primary:'#EC6FA6', bg:'#1B0F16', card:'#25151F', secondary:'#331E2C', border:'#432839', fg:'#F8EAF0', muted:'#B08C9C', isLight:false },
+  { id:'rosa',   label:'Rosa',   primary:'#EC6FA6', brand:'#FF2E8A', bg:'#1B0F16', card:'#25151F', secondary:'#331E2C', border:'#432839', fg:'#F8EAF0', muted:'#B08C9C', isLight:false },
 ];
 const THEME_VER = 2;
 const APP_VERSION = 9;
@@ -468,6 +474,14 @@ function toast(msg, action, fn){
     el.appendChild(bt);
   }
   clearTimeout(toast._t); toast._t = setTimeout(()=>{ el.style.display='none'; }, action ? 8000 : 3200);
+}
+function showUpdate(){   // stays until touched, so nothing being typed is lost
+  if(document.getElementById('update')) return;
+  const el = document.createElement('button');
+  el.id = 'update'; el.className = 'toast'; el.style.background = 'var(--primary)'; el.style.color = 'var(--on-primary)';
+  el.textContent = 'Nova versão pronta · tocar para atualizar';
+  el.onclick = ()=>location.reload();
+  document.body.appendChild(el);
 }
 let pendingConfirm = null;
 function askConfirm(msg, yesLabel, fn){
@@ -537,6 +551,7 @@ function setVars(p){
   root.setProperty('--primary', p.primary);
   root.setProperty('--primary-rgb', `${r},${g},${b}`);
   root.setProperty('--on-primary', p.onPrimary || (relativeLuminance(p.primary) > 0.72 ? '#1c1b19' : '#ffffff'));
+  root.setProperty('--brand', p.brand || p.primary);
   root.setProperty('--bg', p.bg);
   root.setProperty('--card', p.card);
   root.setProperty('--secondary', p.secondary);
@@ -725,6 +740,21 @@ function restoreFromFile(ev){
 }
 
 /* ---------- navigation ---------- */
+let lastTab = null;
+// the logo turns its page and swaps colors between Estante and Progresso
+function turnBrand(screen){
+  if(screen!=='home' && screen!=='stats') return;
+  const el = document.querySelector('#screen-'+screen+' .brand'), alt = screen==='stats';
+  if(!el.innerHTML) el.innerHTML = document.querySelector('#screen-home .brand').innerHTML;
+  el.classList.remove('turn');
+  if(lastTab !== screen){
+    if(lastTab){ el.classList.toggle('alt', !alt); }
+    void el.offsetWidth; getComputedStyle(el.querySelector('.po')).fill;
+    el.classList.toggle('alt', alt);
+    el.classList.add('turn');
+  }
+  lastTab = screen;
+}
 function go(screen){
   cancelSearch();
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
@@ -733,6 +763,7 @@ function go(screen){
   document.getElementById('bottomnav').style.display = (screen==='home' || screen==='stats') ? 'flex' : 'none';
   document.getElementById('nav-home').classList.toggle('active', screen==='home');
   document.getElementById('nav-stats').classList.toggle('active', screen==='stats');
+  turnBrand(screen);
   if(screen === 'home') renderHome();
   if(screen === 'new') openNewBook();
   if(screen === 'detail') renderDetail();
@@ -1535,9 +1566,14 @@ document.getElementById('overlay').addEventListener('click', e=>{ if(e.target.id
   if(normalizeOrder()) await persist();
   activeTab = 'Lendo';
   go('home');
-  document.querySelector('.brand').classList.add('turn');
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
-  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator){
+    const hadApp = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', ()=>{ if(hadApp) showUpdate(); });
+    navigator.serviceWorker.register('sw.js').then(reg=>{
+      document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) reg.update().catch(()=>{}); });
+    }).catch(()=>{});
+  }
 })();
 </script>
 </body>
