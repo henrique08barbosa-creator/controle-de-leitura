@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>ViraPágina</title>
 <meta name="description" content="Acompanhe seus livros, ritmo, metas e sequência de leitura.">
 <meta name="theme-color" content="#000000">
@@ -22,7 +22,8 @@
     --fg:#FFFFFF; --muted:#A0A0A0; --danger:#E5533D;
     --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 18px -8px rgba(0,0,0,.5);
   }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:pan-x pan-y;}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   body{margin:0;background:var(--bg);color:var(--fg);font-family:'Inter',system-ui,sans-serif;font-weight:400;font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s;}
   #app{max-width:640px;margin:0 auto;min-height:100dvh;padding-bottom:110px;}
   h1,h2,h3,.serif{font-family:'Manrope','Inter',system-ui,sans-serif;font-weight:700;letter-spacing:-0.025em;margin:0;}
@@ -80,7 +81,7 @@
 
   .form{padding:18px 22px;display:grid;gap:16px;}
   .field label{font-size:13px;color:var(--muted);font-weight:500;display:block;margin-bottom:7px;}
-  .field input,.field select{width:100%;height:50px;border-radius:12px;background:var(--card);border:1px solid var(--border);color:var(--fg);padding:0 14px;font-size:15px;}
+  .field input,.field select{width:100%;height:50px;border-radius:12px;background:var(--card);border:1px solid var(--border);color:var(--fg);padding:0 14px;font-size:16px;}   /* under 16px the iPhone zooms in when typing */
   .field input:focus,.field select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(var(--primary-rgb),.15);}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
   .btn{height:50px;border-radius:12px;background:var(--primary);color:var(--on-primary);font-size:15px;}
@@ -138,7 +139,7 @@
   .book{position:relative;overflow:hidden;padding:16px 16px 16px 24px;}
   .book::before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--accent,var(--primary));}
   .toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 22px 0;}
-  .sortsel{height:36px;border-radius:10px;background:var(--card);border:1px solid var(--border);color:var(--fg);padding:0 10px;font-size:13px;font-weight:600;max-width:60%;}
+  .sortsel{height:36px;border-radius:10px;background:var(--card);border:1px solid var(--border);color:var(--fg);padding:0 10px;font-size:16px;font-weight:600;max-width:62%;}
   .linkbtn{background:transparent;color:var(--muted);font-size:13px;font-weight:600;padding:7px 11px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;}
   .linkbtn.on{background:rgba(var(--primary-rgb),.14);color:var(--primary);}
   .mover{display:flex;flex-direction:column;gap:6px;justify-content:center;flex-shrink:0;}
@@ -386,7 +387,7 @@
         </label>
       </div>
       <div style="font-size:13px;color:var(--muted);margin:16px 0 6px;">Ou cole o backup aqui e restaure:</div>
-      <textarea id="backupText" style="width:100%;height:100px;border-radius:12px;background:var(--bg);border:1px solid var(--border);color:var(--fg);padding:10px;font-size:11px;font-family:monospace;"></textarea>
+      <textarea id="backupText" style="width:100%;height:100px;border-radius:12px;background:var(--bg);border:1px solid var(--border);color:var(--fg);padding:10px;font-size:16px;font-family:monospace;"></textarea>
       <button class="btn outline block" style="margin-top:10px;" onclick="restoreFromBox()">Restaurar do texto</button>
       <div id="backupMsg" style="font-size:13px;color:var(--primary);margin-top:10px;"></div>
     </div>
@@ -497,6 +498,9 @@ function showUpdate(){   // stays until touched, so nothing being typed is lost
   el.onclick = ()=>location.reload();
   document.body.appendChild(el);
 }
+// no zoom: iPhone ignores the viewport setting for pinching, so the gesture is stopped here too
+for(const g of ['gesturestart','gesturechange']) document.addEventListener(g, e=>e.preventDefault(), {passive:false});
+document.addEventListener('touchmove', e=>{ if(e.touches.length > 1) e.preventDefault(); }, {passive:false});
 let pendingConfirm = null;
 function askConfirm(msg, yesLabel, fn){
   pendingConfirm = fn;
