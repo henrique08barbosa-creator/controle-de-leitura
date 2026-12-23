@@ -156,8 +156,23 @@
   .clock{font-family:'Manrope','Inter',system-ui,sans-serif;font-size:46px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;line-height:1.1;}
   .row3{display:flex;gap:10px;}
   .row3 .btn{flex:1;}
-  .logrow{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:9px 0;border-bottom:1px solid var(--border);color:var(--muted);}
-  .logrow:last-child{border-bottom:none;}
+  .timerhead{display:flex;align-items:center;justify-content:center;gap:7px;font-size:12.5px;color:var(--muted);font-weight:600;margin-bottom:6px;}
+  .live{width:8px;height:8px;border-radius:50%;background:var(--primary);animation:pendpulse 2s ease-out infinite;}
+  .timernote{font-size:13px;color:var(--muted);margin-top:6px;min-height:19px;}
+  .loglist{margin-top:18px;border-top:1px solid var(--border);padding-top:14px;}
+  .loglist .timerhead{justify-content:flex-start;}
+  .logrow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;color:var(--fg);font-size:14px;font-weight:500;padding:10px 0;border-bottom:1px solid var(--border);text-align:left;}
+  .logrow small{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:1px;}
+  .logrow .lp{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;}
+  .logrow:last-child{border-bottom:none;padding-bottom:0;}
+  .stepper{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;}
+  .stepper button{height:58px;border-radius:12px;background:var(--secondary);color:var(--fg);font-size:24px;}
+  .field .stepper input{height:58px;text-align:center;font-size:26px;font-weight:700;font-family:'Manrope','Inter',sans-serif;}
+  .logprev{border:1px solid var(--border);background:var(--card);border-radius:14px;padding:14px;text-align:center;}
+  .logprev b{display:block;font-family:'Manrope','Inter',sans-serif;font-size:26px;font-weight:700;letter-spacing:-0.02em;}
+  .logprev b span{font-size:14px;color:var(--muted);font-weight:500;letter-spacing:0;}
+  .logprev small{display:block;font-size:13px;color:var(--muted);margin-top:2px;}
+  .logprev .ask{color:var(--fg);margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
   .fcard{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;box-shadow:var(--shadow);}
   .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 100px);transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:120;max-width:90%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3);}
   .streak{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 14px;background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);cursor:pointer;}
@@ -461,7 +476,6 @@ function fmtClock(ms){
   const s = Math.floor(ms/1000), hh = Math.floor(s/3600), mm = Math.floor((s%3600)/60), ss = s%60;
   return (hh>0 ? String(hh).padStart(2,'0')+':' : '') + String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
 }
-function f1(n){ return (Math.round(n*10)/10).toFixed(1).replace('.',','); }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 function toast(msg, action, fn){
   let el = document.getElementById('toast');
@@ -1267,7 +1281,7 @@ function saveTimer(){
 function startTimer(){
   const b = currentBook();
   if(timer && timer.bookId !== b.id){ toast('Já existe um cronômetro em uso em outro livro.'); return; }
-  if(!timer) timer = { bookId:b.id, running:true, startedAt:Date.now(), accumulatedMs:0 };
+  if(!timer) timer = { bookId:b.id, running:true, startedAt:Date.now(), accumulatedMs:0, startPage:b.paginaAtual };
   else { timer.running = true; timer.startedAt = Date.now(); }
   saveTimer(); renderDetail();
 }
@@ -1281,105 +1295,160 @@ function pauseTimer(silent){
 function discardTimer(){
   timer = null; saveTimer(); toast('Cronômetro descartado'); renderDetail();
 }
+/* ---------- reading log: the person says where they stopped, the app does the math ---------- */
+function fmtPace(min){
+  const t = Math.max(1, Math.round(min*60)), m = Math.floor(t/60), r = t%60;
+  return m ? m + 'min' + (r ? ' ' + String(r).padStart(2,'0') + 's' : '') : r + 's';
+}
+function fmtDur(seg){ return seg<60 ? Math.round(seg) + 's' : fmtMin(seg/60); }
+const logPace = l => l.seg/60/l.pag;
+// readings far from the person's usual (timer left running, typo) stay in the list but out of the average
+function goodLogs(b){
+  const all = (b.leituras||[]).filter(l=>l.pag>0 && l.seg>0);
+  if(all.length < 3) return all;
+  const sorted = all.map(logPace).sort((x,y)=>x-y), h = sorted.length>>1;
+  const mid = sorted.length%2 ? sorted[h] : (sorted[h-1]+sorted[h])/2;
+  return all.filter(l=>logPace(l) <= mid*3 && logPace(l) >= mid/3);
+}
+function averagePace(logs){
+  let seg = 0, pag = 0;
+  logs.forEach(l=>{ seg += l.seg; pag += l.pag; });
+  return pag>0 ? seg/60/pag : null;
+}
+function paceOf(b){ return averagePace(goodLogs(b).slice(-10)); }   // the latest readings describe the current pace
+function globalPace(){
+  const logs = books.flatMap(goodLogs).sort((x,y)=>x.data<y.data ? -1 : x.data>y.data ? 1 : 0);
+  return averagePace(logs.slice(-30));
+}
+let logDraft = null;   // { from, seg, timed } while the "where did you stop" sheet is open
 function finishTimer(){
   if(!timer) return;
   pauseTimer(true);
-  const ms = timerElapsed();
-  const b0 = currentBook();
-  const pace = b0 ? (paceOf(b0) || globalPace()) : null;
-  const est = pace ? Math.max(1, Math.round((ms/60000)/pace)) : null;
-  openSheet(`
-    <h3>Quantas páginas você leu?</h3>
-    <p>Tempo cronometrado: <b>${fmtClock(ms)}</b>. Informe quantas páginas leu nesse tempo (não a página em que parou).${est ? ` Sugestão pelo seu ritmo: ~${est}.` : ''}</p>
-    <div class="form" style="padding:0;">
-      <div class="field"><label>Páginas lidas</label><input type="number" id="tm-pages" min="1" inputmode="numeric" placeholder="5" value="${est||''}"/></div>
-      <button class="btn block" onclick="confirmFinish()">Salvar leitura</button>
-      <button class="btn outline block" onclick="closeSheet()">Voltar (manter pausado)</button>
-    </div>
-  `);
+  openLogSheet(true);
 }
-function logReading(b, seg, pag){
-  const left = Math.max(0, (b.totalPaginas||0) - b.paginaAtual);
-  const real = Math.max(1, Math.min(pag, left || pag));
-  b.leituras = b.leituras || [];
-  b.leituras.push({ data: todayStr(), seg: Math.max(1, Math.round(seg)), pag: real });
-}
-async function confirmFinish(){
-  const pages = parseInt(document.getElementById('tm-pages').value, 10);
-  if(!pages || pages<1){ toast('Informe quantas páginas você leu.'); return; }
+function promptManualLog(){ openLogSheet(false); }
+function openLogSheet(timed){
   const b = currentBook();
-  logReading(b, timerElapsed()/1000, pages);
-  timer = null; saveTimer();
-  const pace = paceOf(b);
-  const leftAfter = Math.max(0, (b.totalPaginas||0) - Math.min(b.totalPaginas||0, b.paginaAtual + pages));
-  if(pace) toast('Ritmo: ' + f1(pace) + ' min/pág' + (leftAfter>0 ? ' · faltam ~' + fmtMin(leftAfter*pace) : ''));
-  closeSheet();
-  await updateProgress(b.paginaAtual + pages);
-}
-function promptManualLog(){
+  const from = timed && typeof timer.startPage==='number' ? Math.min(timer.startPage, b.paginaAtual) : b.paginaAtual;
+  const seg = timed ? Math.max(1, Math.round(timerElapsed()/1000)) : null;
+  logDraft = { from, seg, timed };
+  const pace = paceOf(b) || globalPace();
+  const guess = timed && pace ? Math.min(b.totalPaginas, from + Math.max(1, Math.round(seg/60/pace))) : null;
+  const value = timed && b.paginaAtual > from ? b.paginaAtual : '';
   openSheet(`
-    <h3>Registrar leitura</h3>
-    <p>Use quando você leu sem o cronômetro.</p>
+    <h3>${timed ? 'Em que página você parou?' : 'Registrar leitura'}</h3>
+    <p>Você ${timed ? 'começou' : 'está'} na página <b>${from}</b> de ${b.totalPaginas}.</p>
     <div class="form" style="padding:0;">
-      <div class="field"><label>Minutos lidos</label><input type="number" id="ml-min" min="1" inputmode="numeric" placeholder="30"/></div>
-      <div class="field"><label>Páginas lidas</label><input type="number" id="ml-pag" min="1" inputmode="numeric" placeholder="12"/></div>
-      <button class="btn block" onclick="confirmManualLog()">Salvar</button>
-      <button class="btn outline block" onclick="closeSheet()">Cancelar</button>
-    </div>
-  `);
+      <div class="field"><label>Página em que parou</label>
+        <div class="stepper"><button type="button" onclick="stepLog(-1)" aria-label="Uma página a menos">−</button>
+        <input type="number" id="log-page" inputmode="numeric" min="${from+1}" max="${b.totalPaginas}" value="${value}" placeholder="${guess || Math.min(b.totalPaginas, from+10)}" oninput="previewLog()"/>
+        <button type="button" onclick="stepLog(1)" aria-label="Uma página a mais">+</button></div>
+        ${guess && !value ? `<button type="button" class="linkbtn" id="log-guess" style="margin-top:6px;color:var(--primary)" onclick="setLogPage(${guess})">Pelo seu tempo médio, perto da ${guess}. Usar</button>` : ''}
+      </div>
+      <div class="field"><label>${timed ? 'Tempo de leitura em minutos (corrija se precisar)' : 'Tempo de leitura em minutos'}</label>
+        <input type="number" id="log-min" inputmode="decimal" min="0" step="any" placeholder="30" value="${timed ? Math.round(seg/6)/10 : ''}" oninput="logDraft.seg=null;previewLog()"/></div>
+      <div class="logprev" id="log-prev"></div>
+      <button class="btn block" onclick="saveLog()">Salvar leitura</button>
+      ${timed ? '<button class="btn outline block" onclick="closeSheet();startTimer()">Continuar lendo</button>' : '<button class="btn outline block" onclick="closeSheet()">Cancelar</button>'}
+    </div>`);
+  previewLog();
 }
-async function confirmManualLog(){
-  const min = parseFloat(document.getElementById('ml-min').value);
-  const pag = parseInt(document.getElementById('ml-pag').value, 10);
-  if(!min || min<=0 || !pag || pag<1){ toast('Informe os minutos e as páginas.'); return; }
+function setLogPage(n){ document.getElementById('log-page').value = n; previewLog(); }
+function stepLog(d){
+  const el = document.getElementById('log-page'), b = currentBook();
+  const now = parseInt(el.value,10) || (d>0 ? logDraft.from : parseInt(el.placeholder,10));
+  setLogPage(Math.max(logDraft.from+1, Math.min(b.totalPaginas, now + d)));
+}
+function readLog(){
   const b = currentBook();
-  logReading(b, min*60, pag);
+  const stop = parseInt(document.getElementById('log-page').value,10);
+  const min = parseFloat(document.getElementById('log-min').value);
+  const seg = logDraft.seg || (min>0 ? Math.max(1, Math.round(min*60)) : 0);   // exact seconds unless the time was corrected
+  let error = '';
+  if(!stop) error = 'Informe a página em que você parou.';
+  else if(stop <= logDraft.from) error = `A página precisa ser maior que ${logDraft.from}.`;
+  else if(stop > b.totalPaginas) error = `Este livro tem ${b.totalPaginas} páginas.`;
+  else if(!seg) error = 'Informe o tempo de leitura.';
+  return { b, stop, seg, pag: stop - logDraft.from, error };
+}
+function previewLog(){
+  const box = document.getElementById('log-prev'), r = readLog();
+  const typed = document.getElementById('log-page').value !== '';
+  if(r.error){ box.innerHTML = typed ? `<small>${r.error}</small>` : '<small>O tempo por página aparece aqui.</small>'; return; }
+  const pace = r.seg/60/r.pag, usual = goodLogs(r.b).length>=3 ? paceOf(r.b) : null;
+  const slow = pace > (usual ? usual*3 : 12), fast = pace < (usual ? usual/3 : 0.2);
+  box.innerHTML = `<b>${fmtPace(pace)} <span>por página</span></b><small>${r.pag} ${r.pag===1?'página':'páginas'} em ${fmtDur(r.seg)}</small>`
+    + (slow ? '<small class="ask">Tempo bem acima do comum. Se o cronômetro ficou ligado sem querer, corrija os minutos acima.</small>'
+     : fast ? '<small class="ask">Tempo bem abaixo do comum. Confira a página e os minutos.</small>' : '');
+}
+async function saveLog(){
+  const r = readLog();
+  if(r.error){ toast(r.error); return; }
+  const undo = snapshotBook(r.b);
+  r.b.leituras = r.b.leituras || [];
+  r.b.leituras.push({ data: todayStr(), seg: r.seg, pag: r.pag });
+  if(logDraft.timed){ timer = null; saveTimer(); }
   closeSheet();
-  await updateProgress(b.paginaAtual + pag);
+  await updateProgress(r.stop);
+  toast(`${r.pag} ${r.pag===1?'página':'páginas'} · ${fmtPace(r.seg/60/r.pag)} por página`, 'Desfazer', undo);
+}
+function askRemoveLog(i){
+  const b = currentBook(), l = b.leituras[i]; if(!l) return;
+  openSheet(`
+    <h3>Leitura de ${fmtDate(l.data)}</h3>
+    <p>${l.pag} ${l.pag===1?'página':'páginas'} em ${fmtDur(l.seg)}, ${fmtPace(logPace(l))} por página. Se essa medição saiu errada, remova para não contar na média. Sua página atual não muda.</p>
+    <div class="form" style="padding:0;">
+      <button class="btn danger block" onclick="removeLog(${i})">Remover medição</button>
+      <button class="btn outline block" onclick="closeSheet()">Voltar</button>
+    </div>`);
+}
+async function removeLog(i){
+  const b = currentBook();
+  toast('Medição removida', 'Desfazer', snapshotBook(b));
+  b.leituras.splice(i,1);
+  await persist(); closeSheet();
+}
+function timerNote(b){
+  const from = typeof timer.startPage==='number' ? timer.startPage : b.paginaAtual;
+  const pace = paceOf(b) || globalPace();
+  const n = pace ? Math.min(b.totalPaginas-from, Math.floor(timerElapsed()/60000/pace)) : 0;
+  return `Começou na página ${from}` + (n>0 ? ` · cerca de ${n} ${n===1?'página':'páginas'} até agora` : '');
 }
 function timerCardHtml(b){
   const mine = timer && timer.bookId === b.id;
   const other = (timer && !mine) ? books.find(x=>x.id===timer.bookId) : null;
-  let controls;
-  if(other) controls = `<p style="color:var(--muted);font-size:13px;margin:0;">Cronômetro em uso em "<b>${esc(other.titulo)}</b>". Finalize-o antes de iniciar outro.</p>`;
-  else if(!mine) controls = `<button class="btn block" onclick="startTimer()">Iniciar leitura</button>`;
-  else if(timer.running) controls = `<div class="row3"><button class="btn outline" onclick="pauseTimer()">Pausar</button><button class="btn" onclick="finishTimer()">Finalizar</button></div>`;
-  else controls = `<div class="row3"><button class="btn outline" onclick="startTimer()">Continuar</button><button class="btn" onclick="finishTimer()">Finalizar</button></div><button class="linkbtn" style="margin-top:6px" onclick="discardTimer()">Descartar</button>`;
-  const own = paceOf(b);
-  if(!mine && !other && own!==null){
-    const nLogs = (b.leituras||[]).length;
-    const leftNow = Math.max(0, (b.totalPaginas||0) - b.paginaAtual);
-    const rows = (b.leituras||[]).slice(-3).reverse().map(l=>`<div class="logrow"><span>${fmtDate(l.data)}</span><span>${l.pag} pág · ${fmtMin(l.seg/60)}</span></div>`).join('');
-    return `<div class="timercard">
-      <div style="font-size:12px;color:var(--muted);font-weight:500;">Seu ritmo neste livro</div>
-      <div class="clock" style="font-size:34px;margin-top:4px;">${f1(own)} <span style="font-size:15px;color:var(--muted);font-weight:500;">min/página</span></div>
-      <div style="color:var(--muted);font-size:13px;margin-top:6px;">Faltam ~${fmtMin(leftNow*own)} para terminar · ${nLogs} ${nLogs===1?'medição':'medições'}</div>
-      <div class="row3" style="margin-top:14px;">
-        <button class="btn outline" style="height:44px;font-size:14px;" onclick="startTimer()">Medir de novo</button>
-        <button class="btn outline" style="height:44px;font-size:14px;" onclick="promptManualLog()">Registrar leitura</button>
-      </div>
-      <div style="margin-top:12px;text-align:left;">${rows}</div>
-    </div>`;
+  const own = paceOf(b), left = Math.max(0, (b.totalPaginas||0) - b.paginaAtual);
+  let head = 'Cronômetro de leitura', main, note, controls;
+  if(mine){
+    head = timer.running ? '<i class="live"></i>Lendo agora' : 'Pausado';
+    main = `<div class="clock" id="timerDisplay">${fmtClock(timerElapsed())}</div>`;
+    note = `<span id="timerNote">${timerNote(b)}</span>`;
+    controls = `<div class="row3"><button class="btn outline" onclick="${timer.running?'pauseTimer()':'startTimer()'}">${timer.running?'Pausar':'Continuar'}</button><button class="btn" onclick="finishTimer()">Finalizar</button></div>`
+      + (timer.running ? '' : '<button class="linkbtn" style="margin-top:6px" onclick="discardTimer()">Descartar</button>');
+  } else {
+    if(own!==null){
+      head = 'Seu tempo por página';
+      main = `<div class="clock">${fmtPace(own)}</div>`;
+      note = left ? `Cerca de ${fmtMin(Math.max(1,left*own))} de leitura até o fim` : '';
+    } else {
+      main = '<div class="clock">00:00</div>';
+      note = 'Cronometre uma leitura para descobrir seu tempo por página';
+    }
+    controls = other
+      ? `<p style="color:var(--muted);font-size:13px;margin:0;">Cronômetro em uso em "<b>${esc(other.titulo)}</b>". Finalize-o antes de iniciar outro.</p>`
+      : `<button class="btn block" onclick="startTimer()">Iniciar leitura</button><button class="linkbtn" style="margin-top:6px" onclick="promptManualLog()">Registrar sem cronômetro</button>`;
   }
-  const logs = (b.leituras||[]).slice(-5).reverse();
-  const logHtml = logs.length ? `<div style="margin-top:16px;text-align:left;"><div class="seclabel" style="padding:0 0 4px;">Últimas leituras</div>${logs.map(l=>`<div class="logrow"><span>${fmtDate(l.data)}</span><span>${l.pag} pág · ${fmtMin(l.seg/60)} · ${f1(l.seg/60/l.pag)} min/pág</span></div>`).join('')}</div>` : '';
+  const all = b.leituras||[], good = new Set(goodLogs(b));
+  const rows = all.map((l,i)=>({l,i})).slice(-4).reverse().map(({l,i})=>`<button class="logrow" onclick="askRemoveLog(${i})">
+      <span>${fmtDate(l.data)}<small>${l.pag} pág · ${fmtDur(l.seg)}</small></span>
+      <span class="lp">${l.pag>0 ? fmtPace(logPace(l)) : '—'}<small>${good.has(l) ? 'por página' : 'fora da média'}</small></span></button>`).join('');
   return `<div class="timercard">
-    <div style="font-size:12px;color:var(--muted);font-weight:500;margin-bottom:6px;">Cronômetro de leitura${mine && !timer.running ? ' · pausado' : ''}</div>
-    <div class="clock" id="timerDisplay">${fmtClock(mine ? timerElapsed() : 0)}</div>
-    <div style="margin-top:14px;">${controls}</div>
-    <button class="linkbtn" style="margin-top:6px" onclick="promptManualLog()">Registrar sem cronômetro</button>
-    ${logHtml}
+    <div class="timerhead">${head}</div>
+    ${main}
+    <div class="timernote">${note}</div>
+    <div style="margin-top:16px;">${controls}</div>
+    ${rows ? `<div class="loglist"><div class="timerhead" style="text-align:left;">Últimas leituras</div>${rows}</div>` : ''}
   </div>`;
-}
-function paceOf(b){
-  let secs = 0, pags = 0;
-  (b.leituras||[]).forEach(l=>{ secs += l.seg; pags += l.pag; });
-  return pags>0 ? secs/60/pags : null;
-}
-function globalPace(){
-  let secs = 0, pags = 0;
-  books.forEach(b=>(b.leituras||[]).forEach(l=>{ secs += l.seg; pags += l.pag; }));
-  return pags>0 ? secs/60/pags : null;
 }
 function goalOf(b){
   if(!b.metaData) return null;
@@ -1392,16 +1461,16 @@ function goalOf(b){
 }
 function renderProgress(){
   const today = todayStr();
-  let secToday = 0, secAll = 0, pagAll = 0, pagesToday = 0;
+  let secToday = 0, pagesToday = 0;
   books.forEach(b=>{
-    (b.leituras||[]).forEach(l=>{ secAll += l.seg; pagAll += l.pag; if(l.data===today) secToday += l.seg; });
+    (b.leituras||[]).forEach(l=>{ if(l.data===today) secToday += l.seg; });
     pagesToday += (b.sessions||{})[today] || 0;
   });
-  const avg = pagAll>0 ? secAll/60/pagAll : null;
+  const avg = globalPace();
   document.getElementById('progSummary').innerHTML = `
     <div class="stat2"><div class="lab">Tempo lido hoje</div><div class="val" style="font-size:26px">${secToday>0 ? fmtMin(secToday/60) : '0 min'}</div></div>
     <div class="stat2"><div class="lab">Páginas hoje</div><div class="val">${pagesToday}</div></div>
-    <div class="stat2"><div class="lab">Minutos por página</div><div class="val">${avg!==null ? f1(avg) : '—'}</div></div>
+    <div class="stat2"><div class="lab">Tempo por página</div><div class="val" style="font-size:26px">${avg!==null ? fmtPace(avg) : '—'}</div></div>
     <div class="stat2"><div class="lab">Páginas por hora</div><div class="val">${avg!==null ? Math.round(60/avg) : '—'}</div></div>`;
   const reading = books.filter(b=>b.status==='Lendo' && b.totalPaginas).sort((a,b)=>(b.ordem||0)-(a.ordem||0));
   const box = document.getElementById('progBooks');
@@ -1562,7 +1631,7 @@ document.getElementById('overlay').addEventListener('click', e=>{ if(e.target.id
   loadAll();
   const t = readLocal('leitura:timer'); if(t && t.bookId) timer = t;
   if(timer && !books.some(b=>b.id===timer.bookId)) timer = null;
-  setInterval(()=>{ const el = document.getElementById('timerDisplay'); if(el) el.textContent = fmtClock(timerElapsed()); }, 500);
+  setInterval(()=>{ const el = document.getElementById('timerDisplay'); if(!el || !timer) return; el.textContent = fmtClock(timerElapsed()); const b = currentBook(), n = document.getElementById('timerNote'); if(b && n) n.textContent = timerNote(b); }, 500);
   if(normalizeOrder()) await persist();
   activeTab = 'Lendo';
   go('home');
