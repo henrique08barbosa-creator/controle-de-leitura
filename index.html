@@ -392,6 +392,13 @@
       <div id="backupMsg" style="font-size:13px;color:var(--primary);margin-top:10px;"></div>
     </div>
 
+    <div class="sectitle">Versão do aplicativo</div>
+    <div class="previewcard">
+      <div style="font-size:16px;font-weight:600;margin-bottom:12px;">ViraPágina <span id="versionNo"></span></div>
+      <button class="btn outline block" onclick="checkUpdate()">Verificar atualização</button>
+      <div id="updateMsg" style="font-size:13px;color:var(--primary);margin-top:10px;"></div>
+    </div>
+
     <div class="form">
       <button class="btn outline block" onclick="resetTheme()">Restaurar tema padrão</button>
     </div>
@@ -436,7 +443,7 @@ const THEMES = [
   { id:'rosa',   label:'Rosa',   primary:'#EC6FA6', brand:'#FF2E8A', bg:'#1B0F16', card:'#25151F', secondary:'#331E2C', border:'#432839', fg:'#F8EAF0', muted:'#B08C9C', isLight:false },
 ];
 const THEME_VER = 2;
-const APP_VERSION = 9;
+const APP_VERSION = 10;   // same number as VERSION in sw.js
 function withTimeout(p, ms){ return Promise.race([Promise.resolve(p), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]); }
 function showBanner(msg){
   let el = document.getElementById('banner');
@@ -489,6 +496,27 @@ function toast(msg, action, fn){
     el.appendChild(bt);
   }
   clearTimeout(toast._t); toast._t = setTimeout(()=>{ el.style.display='none'; }, action ? 8000 : 3200);
+}
+let updateAsked = false;
+function applyUpdate(){
+  // on the shelf or in Progresso nothing is being typed: update right away. Elsewhere, ask first.
+  const idle = ['home','stats'].some(n=>document.getElementById('screen-'+n).classList.contains('active'))
+    && document.getElementById('overlay').classList.contains('hidden');
+  if(updateAsked || idle) location.reload(); else showUpdate();
+}
+async function checkUpdate(){
+  const say = t=>{ const m = document.getElementById('updateMsg'); if(m) m.textContent = t; };
+  say('Procurando…');
+  try{
+    const reg = await navigator.serviceWorker.getRegistration();
+    if(!reg) throw new Error('sem registro');
+    updateAsked = true;
+    await reg.update();
+    if(reg.installing || reg.waiting){ say('Baixando a nova versão…'); return; }   // the page reloads by itself when it is ready
+    updateAsked = false;
+    if(document.getElementById('update')) location.reload();
+    else say('Você já está na versão mais recente.');
+  }catch(e){ updateAsked = false; say('Não consegui verificar agora. Confira a internet e tente de novo.'); }
 }
 function showUpdate(){   // stays until touched, so nothing being typed is lost
   if(document.getElementById('update')) return;
@@ -654,6 +682,7 @@ function renderSettings(){
   }).join('');
   document.getElementById('custom-primary').value = currentTheme.primary;
   document.getElementById('custom-bg').value = currentTheme.bg;
+  document.getElementById('versionNo').textContent = 'versão ' + APP_VERSION;
   refreshBackupBox();
   updateSaveBadge();
 }
@@ -706,7 +735,7 @@ function refreshBackupBox(){
   const box = document.getElementById('backupText');
   if(box) box.value = buildBackup();
   const info = document.getElementById('backupInfo');
-  if(info) info.textContent = books.length + (books.length===1?' livro':' livros') + ' no app agora · versão ' + APP_VERSION;
+  if(info) info.textContent = books.length + (books.length===1?' livro':' livros') + ' no app agora';
 }
 async function downloadBackup(){
   const name = 'backup-virapagina-' + todayStr() + '.json';
@@ -1639,10 +1668,17 @@ document.getElementById('overlay').addEventListener('click', e=>{ if(e.target.id
   if(normalizeOrder()) await persist();
   activeTab = 'Lendo';
   go('home');
+  try{
+    const before = Number(localStorage.getItem('leitura:versao'));
+    if(before !== APP_VERSION){
+      localStorage.setItem('leitura:versao', APP_VERSION);
+      if(before || books.length) toast('ViraPágina atualizado · versão ' + APP_VERSION);
+    }
+  }catch(e){}
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
   if('serviceWorker' in navigator){
     const hadApp = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange', ()=>{ if(hadApp) showUpdate(); });
+    navigator.serviceWorker.addEventListener('controllerchange', ()=>{ if(hadApp) applyUpdate(); });
     navigator.serviceWorker.register('sw.js').then(reg=>{
       document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) reg.update().catch(()=>{}); });
     }).catch(()=>{});
